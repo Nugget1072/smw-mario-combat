@@ -317,6 +317,29 @@ void McSmw_OnLevelSelect(void) {
   g_need_init = true;
 }
 
+// Save states: who plays and his life (the hero himself starts anew where SMW's player stands).
+void McSmw_SaveLoad(SaveLoadInfo *sli) {
+  sli->func(sli, &g_life, sizeof(g_life));
+  sli->func(sli, &g_active, sizeof(g_active));
+  sli->func(sli, &g_from_map, sizeof(g_from_map));
+  sli->func(sli, &g_level_fresh, sizeof(g_level_fresh));
+}
+
+void McSmw_OnStateLoaded(void) {
+  g_need_init = true;
+  g_toggle_request = false;
+  McOverlay_BeginFrame();
+  // A pause or a message box keeps the last frame's picture, and nothing draws until it ends: made anew here.
+  if (misc_game_mode == 0x14 && (flag_pause || misc_display_message)) {
+    if (McSmw_Enabled()) {
+      InitHeroEx(false);
+      Render(sprites_tile_priority >> 4 & 3, !McSmw_UseSmwSprite());
+    }
+    McKoopa_DrawKept();
+    McBowser_DrawKept();
+  }
+}
+
 static void InitHeroEx(bool fresh_level) {
   memset(&g_world, 0, sizeof(g_world));
   g_world.external = true;
@@ -342,13 +365,17 @@ static void InitHeroEx(bool fresh_level) {
   g_dead = false;
   g_bowser_half = false;
   g_held_rise = false;
-  if (g_config.mc_life_bar && fresh_level) {
-    g_life = 10;
-    // MC Mario is always full-size: use Big Mario's hitbox (and block breaking) from the start.
+  if (g_config.mc_life_bar) {
+    if (fresh_level)
+      g_life = 10;
+    // MC Mario is always full-size: use Big Mario's hitbox (and block breaking) from the start, also when a small SMW
+    // Mario switches to him.
     if (player_current_power_up == 0)
       player_current_power_up = 1;
   }
   g_last_power = player_current_power_up;
+  if (player_current_state == 9)  // (a state loaded in his death: the death pose, not the standing one)
+    McSmw_OnPlayerDeath();
 }
 
 static bool g_next_hit_heavy;  // McSmw_SetNextHitHeavy
@@ -1126,7 +1153,7 @@ static void AttackSprites(void) {
         // One hit per punch even though its box lingers (kLingerFrames). With instant hits the moves come every few
         // frames, so the wait is just longer than the linger: every move of the combo lands.
         g_spr_hit_cd[i] = Cheats_InstantHits() ? kLingerFrames + 1 : 10;
-        // A flying ? block is not an enemy. A Mario Combat Koopa takes ~10 life of hits (Bowser 100): only knocking
+        // A flying ? block is not an enemy. A Mario Combat Koopa takes ~10 life of hits (Bowser 50): only knocking
         // it out counts as a step of the chain (each of its hits would otherwise run a chain up to 1-ups on one enemy).
         // (Likewise an enemy the MC hit reactions cheat leaves standing.)
         bool mc_koopa_hit = (McKoopa_IsActive(i) && !McKoopa_IsDead(i)) || McBowser_IsActive(i) || McHits_IsKnocked(i);
@@ -1323,9 +1350,10 @@ void McSmw_FrameBegin(void) {
     g_need_init = true;
     g_level_fresh = true;
   }
-  // Character switch, applied in the normal player state so no SMW sequence is cut in half.
+  // Character switch, applied in the normal player state so no SMW sequence is cut in half (and not while the game is
+  // paused: neither Mario would be drawn until it goes on).
   if (g_toggle_request && g_config.mc_enable && player_current_state == 0 && !flag_sprites_locked &&
-      !misc_display_message) {
+      !misc_display_message && !flag_pause) {
     g_toggle_request = false;
     g_active = !g_active;
     if (g_active) {
@@ -1336,14 +1364,21 @@ void McSmw_FrameBegin(void) {
       player_xspeed = player_yspeed = 0;
     }
   }
-  if (!McSmw_Enabled()) {
-    McOverlay_BeginFrame();
-    McLevel_Draw();  // (the Mario Combat level's lift and arrow: SMW Mario's frames have no MC hero drawing them)
-    return;
+  // Message boxes freeze the level (PlayerDraw and the sprites stop): only the life bar goes from the kept overlay
+  // meanwhile, Mario and the MC enemies stay.
+  if (McSmw_Enabled() && misc_display_message && g_hud_shown) {
+    McOverlay_ClearHud();
+    g_hud_shown = false;
   }
-  // Message boxes freeze the level (PlayerDraw stops); drop the life bar from the kept overlay meanwhile.
-  if (!g_need_init && misc_display_message && g_hud_shown)
-    Render(g_last_prio, g_last_visible);
+}
+
+// GameMode14, when the level runs this frame (not in a pause or a message box, which keep the last frame's overlay):
+// SMW Mario's frames have no MC hero drawing the overlay anew (McSmw_Draw).
+void McSmw_OnLevelRuns(void) {
+  if (McSmw_Enabled())
+    return;
+  McOverlay_BeginFrame();
+  McLevel_Draw();  // (the Mario Combat level's arrow; McLevel_ArtLine draws the moving lift)
 }
 
 // Double-jump / ground-pound cheats for MC Mario, through the hero script's own variables before its tick: a second
@@ -1872,7 +1907,7 @@ static void Render(int obj_priority, bool visible) {
   g_last_visible = visible;
   McOverlay_BeginFrame();
   g_hud_shown = g_config.mc_life_bar && !misc_display_message;  // keep message boxes readable
-  if (g_hud_shown)
+  if (g_hud_shown && !(player_current_state == 11 && spra0_bowser_end_of_battle_flag))  // (not over the ending's text)
     DrawHud();
   if (!visible)
     return;
@@ -1904,7 +1939,7 @@ static void Render(int obj_priority, bool visible) {
     McOverlay_DrawImage(&kMcImages[items[i].image], m, items[i].cx, z);
   }
   McOverlay_SetRecolor(NULL);
-  McLevel_Draw();  // the Mario Combat level's lift and arrow
+  McLevel_Draw();  // the Mario Combat level's arrow (McLevel_ArtLine draws the moving lift)
   if (g_config.mc_debug_hitboxes) {  // the effective (padded, lingering) attack boxes
     for (int k = 0; k < kMaxLinger; k++)
       if (g_linger[k].ttl > 0)
@@ -1977,7 +2012,7 @@ bool McSmw_UseSmwSprite(void) {
   // can't match. The take-off rise and ordinary jumps keep MC Mario with SMW's cape (PlayerDraw_CapeOnly).
   // The P-balloon (Mario blown up round), running up a wall from a triangle block (Mario turned sideways) and the
   // cape spin (Mario turning on the spot) are SMW-only poses as well.
-  return McSmw_Enabled() && misc_game_mode == 0x14 && !g_need_init &&
+  return McSmw_Enabled() && misc_game_mode == 0x14 &&
          (player_riding_yoshi_flag || player_climbing_flag || player_cape_flying_phase || timer_inflate_from_pballoon ||
           player_wall_walk_status || (timer_active_cape_spin && player_current_power_up == 2));
 }

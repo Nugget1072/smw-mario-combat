@@ -1,4 +1,4 @@
-# Run the regression pilots (rounds 2-8) in parallel and print one summary line each (frames, player states, game
+# Run the regression pilots (rounds 2-21) in parallel and print one summary line each (frames, player states, game
 # modes, lowest MC life, crash). Contact sheets land in work\pilot\<name>_sheet.png: look at them.
 # Usage: powershell -File tools\scripts\regress.ps1 [-Parallel 6]
 param([int]$Parallel = 6)
@@ -39,7 +39,9 @@ $names = @(
   # round 17
   'door_walk_r17', 'air_attack_cling_r17',
   # round 18
-  'pswitch_coins_r18', 'solid_wall_r18', 'reznor_platform_r18', 'menu_r18', 'menu_rush_r18'
+  'pswitch_coins_r18', 'solid_wall_r18', 'reznor_platform_r18', 'menu_r18', 'menu_rush_r18',
+  # round 21
+  'mc_level_look_r21', 'practice_leave_r21', 'always_yoshi_reznor_r21', 'beaten_mc_koopas_r21'
 )
 $runner = Join-Path $PSScriptRoot 'run_pilot.ps1'
 $jobs = @{}

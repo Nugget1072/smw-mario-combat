@@ -10,6 +10,8 @@ Scenarios, each a pilot run from the save states (9: inside Yoshi's Island 1; `k
   abandon        a level chosen from the level select during a run ends the run; that level starts
   real_fights    every boss, fought by MC Mario's punches (pilot `attack boss`), no pokes: at least the first three
                  fights must be won and the rooms must follow in order
+  bowser_after_all  every boss before Bowser won by the flag, then Bowser fought by jump kicks: upright, and hurt
+  kids_move      Morton and Roy, reached after the bosses before them, must move about as in a fresh room
 Usage: python -I bossrush_test.py <root> [scenario ...]
 Writes work/pilot/bossrush/<scenario>/ (script, out.txt, screenshots) and prints PASS / FAIL per scenario.
 """

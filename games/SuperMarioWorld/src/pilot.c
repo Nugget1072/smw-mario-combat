@@ -5,7 +5,7 @@
 //   wait <frames>       run that many frames
 //   shot <name>         save <out>/<name>.bmp of the current frame
 //   log <file>          start writing <out>/<file> with one CSV row per frame; "log off" stops
-//   savestate <n> / loadstate <n>   smw snapshot slot n (saves/save<n+1>.sav)
+//   savestate <n> / loadstate <n>   smw snapshot slot n (saves/save<n>.sav)
 //   toggle              switch Mario Combat Mario <-> SMW Mario
 //   menu                open the settings menu; menukey <SDL key name> / menupad <SDL button> drive it
 //   quit

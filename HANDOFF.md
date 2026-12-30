@@ -1,6 +1,6 @@
 # HANDOFF: Mario Combat Mario in SMW
 
-## State (2026-10-20, after round 20; brief `PROJECT_BRIEF.md` (all rounds))
+## State (2026-12-30, after round 21; brief `PROJECT_BRIEF.md` (all rounds))
 **Done**
 - `finished\` holds the portable build. It contains no ROM data:
 
@@ -27,7 +27,8 @@
   - Settings menu (Esc / L3 / R3): `src/menu.c`, drawn with SMW's GFX28 font. Pages for video, sound, gameplay,
     keyboard/pad remapping with reset, reset-all and quit.
   - Special states:
-    - Yoshi: seated jump pose, facing follows SMW, dismount keeps SMW's launch speed.
+    - Yoshi: seated jump pose (since round 5: SMW's own riding sprite), facing follows SMW, dismount keeps SMW's
+      launch speed.
     - Pipes, swimming, nets, goal: verified.
     - Iggy's tilting platform: the in-air flag is kept while airborne.
 
@@ -182,8 +183,9 @@
     once more with SMW's `ProcessNormalSprites_GetNormalSpriteOAMIndexAndDecrementTimers`: double time, so a
     timer-triggered throw happens once), `ChaseEnemies` / `JumpEnemies` (`Cheats_EnemyFrame` before the routine, for
     the plain walkers of `IsPlainWalker`: SMW's `ChangeNormalSpriteDirection` toward Mario; yspeed −0x38 on the frame
-    Mario leaves the ground), `LowGravity` (SMW Mario: `Cheats_LowGravity_Smw` after `HandlePlayerPhysics_InAir`
-    halves the gravity step, fall cap 0x30; MC Mario: grav += 0.25 after each air tick, not walling / pounding).
+    Mario leaves the ground), `LowGravity` (SMW Mario: `LowGravitySmw` in `cheats.c` after
+    `HandlePlayerPhysics_InAir` halves the gravity step, fall cap 0x30; MC Mario: grav += 0.25 after each air tick,
+    not walling / pounding).
   - Tools: `sprite_sweep.py --cheat 34,35,36` (several cheats), `sweep_compare.py` (two sweeps side by side),
     `enemy_cheats_levels.py` + `enemy_cheats_sheets.py` (every ordinary enemy in a level it appears in, cheats on /
     off); pilots `knockback_r12`, `cheats_r12`, `menu_r12`. The cheat sweep adds knockback 20× alone, with each cheat
@@ -252,10 +254,11 @@
     that landed kept 6.5 px/frame and could run him into a ledge or pipe corner where SMW crushed him (reproduced with
     small Mario). MC Mario keeps SMW's in-air flag during a dash (SMW's side pipes only take a standing player).
   - Boss rush (`levelselect.c` "Boss rush"; menu LEVEL SELECT > BOSS RUSH, `P_BOSS_RUSH`; settings
-    `BossRushAll`, `BossRushEndOnDeath` in `[MarioCombat]`): 13 boss rooms in game order (`kRushBosses`, rooms from
-    pilot `bossrooms` + the map levels' exits), 8 for "castles". Each fight is a `Launch` of the room (practice
-    session), no Yoshi. Win: `$13C6` / end-level timer, or Bowser in states 4-6; the next fight starts 150 frames
-    later (before the castle cutscene). Death: just before PlayerState09 takes the life, retry the room (lives and
+    `BossRushAll`, `BossRushEndOnDeath` in `[MarioCombat]`): 13 boss rooms in game order (since round 18: 10, Reznor
+    once; `kRushBosses`, rooms from pilot `bossrooms` + the map levels' exits), 8 for "castles". Each fight is a
+    `Launch` of the room (practice session), no Yoshi. Win: `$13C6` / end-level timer, or Bowser in states 4-6; the
+    next fight starts 150 frames later (before the castle cutscene). Death: just before PlayerState09 takes the life,
+    retry the room (lives and
     the fight's power-up back) or end the run. End: lives, coins, item box, power-up and Yoshi as at the start,
     START+SELECT-style exit (mode 0B), the map comes back by the practice session. Clock: game frames without SMW's
     pause, stops at the last win; notices per fight and the run line `BOSS n/N  m:ss.cc` (menu font, bottom left).
@@ -263,8 +266,9 @@
     `smw.user.ini` and `saves\` there (the user plays from that folder).
   - Pilot commands: `bossrooms`, `bossrush [all] [end]`, `rushinfo`, `attack boss ...` (nearest boss of any kind).
   - Tests: `boss_punch_test.py` (the 7 Koopa Kids, Big Boo and Bowser beaten by MC punches; its bot dies in the
-    Reznor rooms' lava, the Reznor fight was won in `bossrush_test.py real_fights`), `bossrush_test.py` (7 scenarios),
-    `stun_check.py`, `dash_pipe_test.py` (240 dashes), `mchits_sweep.py` again; pilots `*_r15` (8).
+    Reznor rooms' lava, the Reznor fight was won in `bossrush_test.py real_fights`; found in round 18: no punch could
+    hurt Morton, Roy and Ludwig yet, so it must have beaten those three by landing on them), `bossrush_test.py` (7
+    scenarios), `stun_check.py`, `dash_pipe_test.py` (240 dashes), `mchits_sweep.py` again; pilots `*_r15` (8).
 - Round 16 (chat request; results `notes/verification.md`):
   - Title screen (`mc_smw.c` `DrawTitleLogo`, game modes 04-07 only: the file menu takes the place from 08): under
     SMW's logo a "+" (drawn in code, SMW-logo style) and Mario Combat's own logo, its main menu's fiery lettering
@@ -345,10 +349,11 @@
     The one real bug: jumping off a rope, vine, net or Yoshi went far too high (Yoshi about 130 px vs SMW's 68).
     The hand-back from SMW-driven states now converts the rise by height (`grav = -yspeed * 0.177` held, `0.125`
     not) and a released jump is cut once (`g_held_rise`): rope 41 / 49 / 64 px vs SMW 41 / 51 / 66, Yoshi 75 vs 68.
-  - Videos in `finished\` (unedited; the pilot's `record` / `audio` dump every frame the game draws, no game code
-    involved; `make_video.py` scales 4x and mixes the two WAVs): `MarioCombat_boss_rush_speedrun.mp4` (EVERY BOSS,
-    7:10.07 on the rush clock, 0 hits), `MarioCombat_final_level_speedrun.mp4` (Back Door, 3:44, 0 hits),
-    `MarioCombat_21_hit_combo.mp4` (King Koopas + Instant hits, 21 jabs). No cheats and no deaths in the two
+  - Videos in `finished\` (since removed by the player; unedited; the pilot's `record` / `audio` dump every frame the
+    game draws, no game code involved; `make_video.py` scales 4x and mixes the two WAVs):
+    `MarioCombat_boss_rush_speedrun.mp4` (EVERY BOSS, 7:10.07 on the rush clock, 0 hits),
+    `MarioCombat_final_level_speedrun.mp4` (Back Door, 3:44, 0 hits), `MarioCombat_21_hit_combo.mp4` (King Koopas +
+    Instant hits, 21 jabs). No cheats and no deaths in the two
     speedruns. The runs were found with `tas.py` sessions (`work\tas\`), fight policies with
     backtracking (`tas_backtrack.py`, `tas_policy.py`) and `tas_combo2.py` (one jab on the first frame after MC
     Bowser's hurt clip); `tas_hits.py` counts the hits in a kept run.
@@ -365,7 +370,7 @@
     tileset (the collision; not shown); SMW door / pipe exits and MC's arrow, taken with Jump, Punch or Up; area 4's
     lift (MC's, 378 frames; a platform for both Marios; it comes back down if Mario falls off); MC Koopas and MC Bowser
     forced on. A death restarts the area (a life less), Bowser's fall ends it ("MARIO COMBAT CLEAR!", back to the map,
-    a practice run as the boss rush). SMW Mario gets the wall jump there, and area 2 two helper blocks.
+    a practice run as the boss rush). SMW Mario gets the wall jump there, and area 2 seven helper blocks.
   - It looks like MC, aligned with the collision: SMW's layers 1 and 2 are off in the level and `McLevel_ArtLine`
     (called from `ppu.c` after a line is composed) draws where the line shows the backdrop: the ground from the tiles
     at runtime in MC's style (MC's weave and 8 px bevel frame, rounded outer / turned inner corners, MC's brown block),
@@ -404,8 +409,35 @@
     13 px). The exe has an icon (`tools/scripts/make_icon.py` -> `src/platform/win32/smw.ico`, `smw_icon.rc`,
     windres in the Makefile): MC Mario's idle fighting stance (MC shape 166), whole-number nearest-neighbour scales,
     his upper body at 16-24 and 40-48 px (a first logo-style icon was rejected by the player as unreadable).
-    Runs re-searched (session checkpoints now a1-a5 / won at the real area starts): MC Mario 3 hits (all against
-    Bowser), BOWSER DOWN! at frame 12,745; SMW Mario 0 hits, frame 9,598 (`notes/verification/r20_runs.txt`).
+    Runs re-searched (session `mcl`'s checkpoints now a1-a5 / won at the real area starts; `mcls` keeps the chain's
+    labels: a1, won_a1, won_won_a1, a3, won_a3 ... a5, won_a5): MC Mario 3 hits (all against Bowser), BOWSER DOWN! at
+    frame 12,745; SMW Mario 0 hits, frame 9,598 (`notes/verification/r20_runs.txt`).
+
+- Round 21 (chat request: the flaws found while documenting the project; release v1.1; results `notes/verification.md`):
+  - **Keys and menu** (`config.c`, `main.c`, `menu.c`): R / Shift+R no longer switch to upstream's old renderer (it draws neither
+    MC Mario, the life bar nor the MC level); settings are saved when the game is quit from the menu; a gamepad reset can't run
+    over its table; SWITCH MARIO, SETTINGS, FPS COUNTER and FULLSCREEN work on every key after a restart; the comma and # keys
+    can be bound; letting go of a key always ends what it holds down (game buttons, fast-forward), whichever modifiers are
+    down; L3 / R3 can be game buttons; a mark shows that a menu page goes on below; an empty `smw.user.ini` is ignored.
+  - **Save states** (`common_rtl.c`): what the port keeps outside SMW's RAM (practice run, boss rush, MC level, MC life, MC
+    enemies) follows the snapshot in the file (`PortState_Save` / `_Load`). States without it load as an ordinary level with a
+    full life bar. A new static that matters across a load belongs into the `*_SaveLoad` functions; change `kPortStateMagic`
+    when the data changes but not its size.
+  - **Practice runs**: START + SELECT leaves the MC level, the boss rush and any practice level on every save; lives, coins,
+    item, power-up and Yoshi are the ones from before the run however it ends; the MC level's picture fades with the screen.
+  - **Cheats**: ALL SWITCH BLOCKS no longer writes the palace flags (they are part of the save, and a set flag takes the switch
+    away); `GameMode08_FileSelect` clears flags that no beaten palace backs. ALWAYS YOSHI leaves the boss rush and the MC level
+    alone.
+  - **MC enemies**: a beaten MC Koopa stays gone; they stay on screen during a pause and a message box; a Koopa knocked out by a
+    shell keeps MC's art.
+  - **MC level**: all of MC's Koopas load (SMW's loader needs the sprite list sorted by screen); the lift's fight counts Koopas on a
+    save with the Special World beaten; falling after the win is still a win; Punch takes the exits for MC Mario too. Look: MC's
+    exact colours (`mc_level_art.py` quantized them to 15-19), the clean stone weave, one lava surface in front of the ground
+    with the glow over it, no black columns at the right (the wall is 700 stage px wide, not 705), and area 5's clouds drift.
+  - The life bar no longer covers the ending's text; MC Mario is big when a small SMW Mario switches to him.
+  - Both kept runs of the MC level were searched again (it has two more Koopas): 0 hits each, MC Mario 11,406 frames, SMW
+    Mario 11,374 (sessions `mcl` / `mcls`).
+  - Pilots `*_r21` (in `regress.ps1`: 104 now).
 
 **Known limitations**
 - Not verified: 2-player Luigi, fullscreen/window size/F11 on a real display (pilot windows are hidden); rumble and the
@@ -439,23 +471,24 @@ the TAS sessions' per-step screenshots, raw recording dumps and superseded recor
 | Pilots (hidden window, silent) | `powershell -File tools\scripts\run_pilot.ps1 <name>` runs `tools\pilots\<name>.txt` and makes `work\pilot\<name>_sheet.png`. Snapshot 8 = Yoshi's House, 9 = YI1 (in the level; `games\SuperMarioWorld\saves`). |
 | Pilot commands | `hold/wait/shot/log/loadstate/quit`. Debug: `glide x y`, `setpos`, `warp <lvl>` (3 digits = with bank, e.g. `00A`, `1F6`), `yoshi`, `power n`, `poke addr val`, `kill`, `toggle`, `menu`/`menukey`/`menupad`, `waitnear dx [id]`, `hitboxes 1`, `sprites`, `exits`, `findtiles lo hi` (prints each vertical run's height), `shotre <name>` (the frame drawn again without running the game), `scroll`, `triplelog`, `tileat x y`, `audio <name>` / `audio off` (WAVs of the SNES mix and of MC's sounds), `cheat <n> <0/1>` / `cheat powerup <0-3>` / `cheat knockback <1-20>`, `hurt [heavy] [dir]` (an enemy hit on Mario), `setting <name> <v>`, `focus 0/1`, `glideby dx dy`, `levelselect <lvl>`, `whereami`, `progress`, `takeexit`, `levelscan`, `levellist`, `attack <id> <reach> [air] [delay]` (walk to a sprite and punch / air-kick it), `owgoto <tile>`, `palettes`, `follow <min>` (wait for appended lines), `status` (status.json), `ack <n>`, `levelnames`, `peek <addr> [n]`, `findtiles0 lo hi` (page-0 tiles), `ontop <slot> [dx] [dy]`, `bosspunches` (list in `src/pilot.c`) |
 | Agent play-testing | `python -I tools\scripts\play.py setup` (copies the build to `work\play\game_<time>`), then `start/do/checkpoint/rewind/stop` as in `tools\play_guide.md`. `python -I tools\scripts\replay_session.py <session> <checkpoint> --then "<moves>" --every 6` replays a session on the main build (a rebuilt game may diverge from the agent's). (The round-8 sessions and game copies were removed in the round-16 cleanup; their reports and `all_issues*.txt` remain.) |
-| Cheat sweep | `python -I tools\scripts\cheat_sweep.py <root>` (910 runs for 41 cheats and the knockback scale, 4 in parallel, summary in `work\pilot\cheat_sweep\summary.csv`) |
+| Cheat sweep | `python -I tools\scripts\cheat_sweep.py <root>` (911 runs for 41 cheats and the knockback scale, 4 in parallel, summary in `work\pilot\cheat_sweep\summary.csv`) |
 | Regression pilots | `powershell -File tools\scripts\regress.ps1` (100 pilots, one summary line each; look at the `_sheet.png`s) |
 | Triple-enemies audit | `python -I tools\scripts\triple_audit.py <root> [000 1FF] [--jobs 6]` (summary in `work\pilot\triple_audit\summary.txt`) |
 | MC enemy data | `python -I tools\scripts\mc_enemy_export.py work\swf\MarioCombat.swf work\ffdec\images games\SuperMarioWorld\src\mc work\koopa_export --prefix Koopa --roots 163` and `... work\bowser_export --prefix Bowser --roots "532,555,558@0.3614654541"` (then `mc_sound_export.py` with `export_report.json,koopa_report.json,bowser_report.json`) |
-| Sprite interaction sweep | `python -I tools\scripts\sprite_sweep.py <root> 00 31` (likewise 32 63, 64 95, 96 C8 in parallel), then `python -I tools\scripts\sweep_report.py work\pilot\sprite_sweep\results_??_??.json`. Add `reanalyse` to re-read existing CSVs |
+| Sprite interaction sweep | `python -I tools\scripts\sprite_sweep.py <root> 00 31` (likewise 32 63, 64 95, 96 C8 in parallel), then `python -I tools\scripts\sweep_report.py (Get-ChildItem work\pilot\sprite_sweep\results_*.json).FullName` (PowerShell passes wildcards on unexpanded). Add `reanalyse` to re-read existing CSVs |
 | Original-vs-C check | Put a temporary `smw.user.ini` with `[MarioCombat] Enable = 0`, then run `smw.exe "Rom\Super Mario World.sfc" --pilot ...` from boot (snapshots made in C-only mode have no CPU state). Any divergence prints `Memory compare failed` with the RAM diffs. Delete the ini afterwards. |
 | Package + smoke test | `powershell -File tools\package.ps1` (rebuilds `finished\` and tests a copy in `work\finished_test`) |
 | MC level (round 20) | Re-export after changing the exporters: `python -I tools\scripts\mc_level_render.py work\swf\MarioCombat.swf work\ffdec\images <frame> work\mc_level\area_<frame>.png` for frames 486 488 490 492 496, then `python -I tools\scripts\mc_level_export.py work\swf\MarioCombat.swf work\ffdec\images work\mc_level games\SuperMarioWorld\src\mc\mc_level_data.c work\mc_level\preview` (look at `preview\area<n>_tiles.png`), then the pictures: `python -I tools\scripts\mc_level_art.py work\swf\MarioCombat.swf work\ffdec\images games\SuperMarioWorld\src\mc\mc_level_data.c.json games\SuperMarioWorld\src\mc\mc_level_art.c work\mc_art` (look at `work\mc_art\area<n>_art.png`). Play an area: `tools\scripts\mclevel_chain.ps1 <session> <first area> <seed> <checkpoint>` (sessions `mcl` MC Mario, `mcls` SMW Mario; base scripts `tools\tas\mclevel*_base.txt`) |
 | Windows icon (round 20) | `python -I tools\scripts\make_icon.py work\mc_export\shape_166.png games\SuperMarioWorld\src\platform\win32\smw.ico work\mc_art\icon_preview.png` (look at the preview), then build (windres links `smw_icon.rc`) |
-| Videos (round 19) | Runs are `tas.py` sessions in `work\tas\` (`rush3b` boss rush, `final2` final level, `combo` combo; base scripts in `tools\tas\`). Record: `python -I tools\scripts\tas.py record <session> work\video\<x> <name>`, then `python -I tools\scripts\make_video.py work\video\<x> <name> 224 finished\<file>.mp4`; check with `video_sheet.py <mp4> <png>` and `tas_hits.py <session> <checkpoint>`. Fights: `tas_backtrack.py <session> <checkpoint> <policy> [--bowser] [--patience N] [--stall N]`; the combo: `tas_combo2.py combo approach --reach 18 --stopsub 6 --target 21`. A rebuilt game can change a session's outcome: record before changing game code |
+| Videos (round 19) | Runs are `tas.py` sessions in `work\tas\` (`rush3b` boss rush, `final2` final level, `combo` combo; base scripts in `tools\tas\`). Since round 20 put MARIO COMBAT first in LEVEL SELECT, these three sessions and base scripts start the wrong thing: they need one more `menukey Down` right after that page opens. Record: `python -I tools\scripts\tas.py record <session> work\video\<x> <name>`, then `python -I tools\scripts\make_video.py work\video\<x> <name> 224 finished\<file>.mp4`; check with `video_sheet.py <mp4> <png>` and `tas_hits.py <session> <checkpoint>`. Fights: `tas_backtrack.py <session> <checkpoint> <policy> [--bowser] [--patience N] [--stall N]`; the combo: `tas_combo2.py combo approach --reach 18 --stopsub 6 --target 21`. A rebuilt game can change a session's outcome: record before changing game code |
 
 Pilot runs never write `smw.user.ini` (round 5). A hand-made one (e.g. for the original-vs-C check) must be deleted
 afterwards, or the dev build keeps those settings (`package.ps1` never copies it).
 
 ## Next steps
-1. Optional: more play-testing waves (`play.py setup`, then agents with `tools/play_guide.md`); the unbeaten levels
+No task is open. These are optional ideas of the agent, not requests from the user:
+1. More play-testing waves (`play.py setup`, then agents with `tools/play_guide.md`); the unbeaten levels
    and where each run stopped are in `work/play/all_issues_wave2.txt`. P-switch doors (tiles 27/28) were only
    checked against SMW's code: no level's main room has one for a `warp` test.
-2. Optional: King Koopas in water (his script ignores water, as MC's arena has none) and on layer-2 platforms.
+2. King Koopas in water (his script ignores water, as MC's arena has none) and on layer-2 platforms.
 3. Try fullscreen, window size and F3/F11 on a real display.

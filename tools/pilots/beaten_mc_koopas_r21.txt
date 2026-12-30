@@ -1,0 +1,25 @@
+# A beaten MC Koopa stays gone (round 21): area 2 of the Mario Combat level, beat the first one, walk away, come back.
+loadstate 8
+wait 5
+cheat 1 1
+cheat 11 1
+mclevel 2
+waitmode 0F 60
+waitmode 14
+wait 90
+shot before
+attack 04 26
+wait 6
+sprites
+shot beaten
+wait 60
+peek 1938 8
+wait 90
+shot gone
+glide 900 120
+wait 20
+glide 66 330
+wait 30
+sprites
+shot back
+quit

@@ -15,9 +15,9 @@ SMW's own Mario (the reference: `setting mc 0`). Confidence labels as elsewhere 
   solid on top only ($190F bit 0) are no walls.
 - **Pushed and knocked** (H): a platform's push out of its side, and SMW's sideways knockbacks (Reznor's side, a
   Koopa Kid's or a Chargin' Chuck's bounce), move MC Mario as they move SMW Mario (`McSmw_SideLaunch`, round 18).
-- **Jumping off** (H): his own Mario Combat jump: higher and longer than SMW Mario's (a full standing jump about 98 px
-  against 70), so a fast platform may have moved on when he comes down; a short hop (tap jump) lands back on as SMW
-  Mario's jump does.
+- **Jumping off** (H): his own Mario Combat jump: as high as SMW Mario's from a stand (63 px against 64) but longer in
+  the air (1.1 s), so a fast platform may have moved on when he comes down; a short hop (tap jump) lands back on as
+  SMW Mario's jump does.
 - **Rides SMW drives** (H): ropes, vines, nets, Yoshi, Lakitu's cloud, swimming: SMW moves Mario (drawn as SMW's own
   Mario where MC has no art). Jumping off one: MC takes SMW's take-off speed converted to reach SMW's height, and
   letting go of jump early cuts the rise as it does SMW's (round 19; before, he rose almost three times as high).

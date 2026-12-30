@@ -373,7 +373,7 @@ static void EndRun(void) {
   misc_currently_active_boss_end_cutscene = 0;
   flag_pause = 0;
   misc_exit_level_action = 0x80;  // as START + SELECT leaves a level: nothing counts as beaten
-  yoshi_carry_over_levels_flag = g_rush.yoshi;  // (Yoshi waited outside the castles)
+  yoshi_carry_over_levels_flag = yoshi_current_yoshi_color = g_rush.yoshi;  // (Yoshi waited outside the castles)
   io_music_ch1 = 0x80;
   misc_game_mode = 0x0B;  // fade out to the map
   g_rush.active = false;
@@ -404,6 +404,11 @@ static void RushFrame(void) {
     g_rush.item = player_current_item_box;
     g_rush.power = player_current_power_up;
     return;
+  }
+  if (m == 0x0B) {  // START + SELECT: the player as at the run's start, as EndRun
+    player_current_life_count = g_rush.lives, player_current_coin_count = g_rush.coins;
+    player_current_item_box = g_rush.item, player_current_power_up = g_rush.power;
+    yoshi_carry_over_levels_flag = yoshi_current_yoshi_color = g_rush.yoshi;
   }
   if (m <= 0x0E || m >= 0x15) {  // left the boss rooms some other way (the map, the title...): the run is gone
     g_rush.active = false;
@@ -476,6 +481,22 @@ void LevelSelect_Frame(void) {
     if (e && !WhyNot())
       Launch(e);
   }
+}
+
+// Save states: the practice run (with the map it puts back) and the boss rush the state was made in.
+void LevelSelect_SaveLoad(SaveLoadInfo *sli) {
+  g_pending = -1;
+  sli->func(sli, &g_session, sizeof(g_session));
+  sli->func(sli, g_saved, sizeof(g_saved));
+  sli->func(sli, &g_saved_level_lo, sizeof(g_saved_level_lo));
+  sli->func(sli, &g_take, sizeof(g_take));
+  sli->func(sli, &g_take_level, sizeof(g_take_level));
+  sli->func(sli, &g_take_translevel, sizeof(g_take_translevel));
+  sli->func(sli, &g_take_kind, sizeof(g_take_kind));
+  sli->func(sli, &g_clear_pending, sizeof(g_clear_pending));
+  sli->func(sli, &g_launch_bonus, sizeof(g_launch_bonus));
+  sli->func(sli, &g_launch_wings, sizeof(g_launch_wings));
+  sli->func(sli, &g_rush, sizeof(g_rush));
 }
 
 void LevelSelect_DebugClear(bool on) { g_clear_off = !on; }

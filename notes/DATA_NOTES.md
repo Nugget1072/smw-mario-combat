@@ -88,7 +88,7 @@ Depth 1 always holds 165 `bound`.
 
 ### Derived movement numbers (H, computed from the rules above)
 - **Ground top speed** alternates 10 and 9 px per tick (mean 9.5) once saturated. At 50 fps that's 475 px/s.
-- **Jump**: initial `grav` 14, −0.5 per tick, apex about 14²/1 ≈ 200 px (exact value computed in `tools/scripts/mc_sim.py`).
+- **Jump**: initial `grav` 14, −0.5 per tick, apex 189 stage px = 63 SMW px (a full standing jump in the reference traces).
 
 ## 3. Attack clip = DefineSprite 432 (instance `hero.attack`, 410 frames)
 - Labels:
@@ -135,7 +135,7 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 - `tools/scripts/mc_export.py` rasterizes all 160 shapes of the hero tree at that scale, giving `src/mc/mc_data.c`
   with 16 sprite timelines and 436 ops.
 - Sounds: 17 sounds (ADPCM 22/11 kHz) on attack-clip frames and on the hit-spark clips' frame 1. They are exported to
-  `src/mc/mc_sounds.c`.
+  `src/mc/mc_sounds.c` (which now holds 20: with the MC Koopa's and MC Bowser's).
 - HUD: DefineSprite 454 (bar 450, frame 452, DefineText 453 "SUPER MARIO", `mask_mc` 449 with `_xscale = life*10`).
   FFDec renders it at 0.5 into `src/mc/mc_hud_data.c`.
 
@@ -178,20 +178,22 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 - Left / Right / Down map directly.
 - Jump = B or A, or Up when `UpJumps` is set (MC's Up-arrow jump).
 - Punch = Y, read from the raw pad byte.
-- Y is masked out of SMW's merged Y|X bit, so X alone grabs, runs and fires (fireball/cape still on X).
+- Y is masked out of SMW's merged Y|X bit, so X alone grabs, runs and fires (fireball/cape still on X). (Since round 3
+  only the Y press is masked: held Y also runs, grabs and carries; X alone fires and spins the cape.)
 
 **Drawing**
 - The SNES palette can't hold MC's colours, so `PlayerDraw` hands the MC draw list to a true-colour overlay
   (`mc_overlay.c`).
 - `ppu.c` merges it per scanline by z-buffer, using Mario's OBJ priority. Mario still goes behind pipes and
-  foreground. The overlay also respects screen brightness and SMW's hurt blink.
+  foreground. (Since round 4 the priority only decides against the backgrounds; his order among the sprites comes from
+  Mario's OAM slot, see below.) The overlay also respects screen brightness and SMW's hurt blink.
 
 **Damage**
 - `LifeBar=1` (default): MC life 10, each SMW hit = `HitDamage` (0.5 since round 20, as in MC; was `DamagePerHit`
   2.5, a key now ignored). MC hurt with knockback away from the sprite,
   plus `timer_player_hurt` 0x7F.
-- Death at 0 life plays MC `die1`/`die2` through SMW's death motion. Power-ups heal 5 and Mario keeps a Big Mario
-  hitbox.
+- Death at 0 life plays MC `die1`/`die2` through SMW's death motion. Power-ups heal 5 (since round 5: any power-up
+  fills the life bar) and Mario keeps a Big Mario hitbox.
 
 **Attacks**
 - `hit1..hit6` AABBs × SMW sprite clipping use `CheckPlayerAttackToNormalSpriteColl_029404`, SMW's cape/net-punch
@@ -207,9 +209,11 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 - Yoshi, swimming, climbing, cape flight, wall-run, the goal walk and every non-normal player state run SMW movement.
 - The MC clock keeps ticking in "puppet" mode for the animation. In puppet mode SMW's facing drives MC's `xscale`.
 - Yoshi: MC has no sitting frame, so the hero is held on "jump" (frame 9) and drawn 4 px higher (`kYoshiSeatDy`).
+  (Since round 5 SMW's own riding sprite is drawn instead.)
 - Leaving puppet mode (dismount, jumping off a net, leaving water) copies SMW's speeds into MC: SMW 1/16 px/frame
   × 3 × 1.2 / 16 = MC px/tick.
 - MC's run speed (10 MC px/tick ≈ 2.8 SMW px/frame) is below SMW's P-speed, so MC Mario never takes off with the cape.
+  (Since round 3 a jump at a full P-meter hands the take-off to SMW's physics, and he flies: see below.)
 
 **Round 3 (H, each verified by pilot)**
 - `ClampIntoWalls` stops 1 px inside a solid tile, where SMW Mario rests. SMW's side collision then sees the wall:
@@ -231,7 +235,8 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 - Colours:
   - `pointer_player_palette` → `GetPlayerPalette()` (Mario, Luigi, Fire Mario and Fire Luigi palettes; the star
     cycles through all four).
-  - Each pixel maps to its nearest normal-Mario palette slot plus the RGB delta, cached per palette.
+  - Each pixel maps to its nearest normal-Mario palette slot plus the RGB delta, cached per palette. (Since round 5: that
+    slot's current colour, scaled by the pixel's brightness against the slot's normal colour; near-black becomes black.)
 - Secondary entrances: `kLevelInfo_05F800/FA00/FC00` = level / y+layers / x for secondary exit number
   (map != 0) << 8 | lo. `kLm5FE00` = entrance action & 7. The vanilla ROM has them at `$05:F800/FA00/FC00/FE00`.
 - Save file: 0x8D bytes = `$1EA2–$1F2E`:
@@ -256,7 +261,8 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 - MC hit levels:
   - jab 1, straight 2, hook 3, combo finisher (attack6) 4, dash (attack7) 2, low sweep (attack11) 5, air kick
     (attack12) 6.
-  - MC's own enemies take damage equal to the level.
+  - MC's own enemies take damage equal to the level for levels 1-4; level 5 takes 1, level 6 takes 3 from an enemy in
+    the air and 1 from one on the ground.
 - Stomp reactions reused for punches:
   - Rex `$C2` 0→1 (`$1FE2` = 12, `$1662` = 0);
   - Chuck `$1528` +1 with hurt state `$C2` = 3, KO at 3 (`Spr091_CharginChuck_ProcessPlayerInteraction`);
@@ -340,8 +346,8 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
   - Sprite rows are loaded from `kGlobalPalettes_Objects` (columns 2–7), with column 1 = white.
 - MC enemy Koopa, DefineSprite 163 (H):
   - frames walk / hurt / attack; clips 149 (walk, 14 frames), 154 (hurt_mc, 108 frames: hurt1 1, hurt3 16, hurt4 33,
-    hurt5 69, hurt6 83, dead 108), 153 (dead child, 70 frames), 162 (attack, 45 frames: hit1 from frame 16, hit2 from
-    frame 33, sounds 155 at frame 5 and 160 at frame 17), 159 (hit box).
+    hurt5 69, hurt6 83, dead 108), 153 (dead child, 70 frames), 162 (attack, 45 frames: hit1 on frame 16, hit2 on
+    frame 33, each on that frame only, sounds 155 at frame 5 and 160 at frame 17), 159 (hit box).
   - Frame scripts: 154 frames 15 / 32 / 68 / 107 → `_parent.gotoAndStop(1)`, frame 82 → `gotoAndPlay("hurt5")`;
     162 frame 45 → `_parent.gotoAndStop(1)`.
   - Load values: life 10, moveSpeed 1.5, eyeSight 500, jumpHeight 8, deathBounce true, `_xscale` -100.
@@ -458,7 +464,7 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
     then 0B / 0C; the map's own load (0C, `OwProcess00`) applies `misc_exit_level_action`, `flag_got_midpoint` and
     `misc_currently_active_boss_end_cutscene` to the tile under Mario. The 1-UP bonus game ends when all 9 blocks
     have `$C2` set (`sprites_bonus_game_is_over_flag`), then `timer_bonus_game_end`.
-  - Round 12, MC (H): `McHero_TakeHit` light hit = xSpeed ±6 on the ground (friction 1 a tick: 21 MC px, ~7 SMW px);
+  - Round 12, MC (H): `McHero_TakeHit` light hit = xSpeed ±6 on the ground (friction 1 a tick: 15 MC px, 5 SMW px);
     heavy = xSpeed ±10, grav 10 (~65 SMW px along, 32 up). Distance scales with the square of the speed.
   - Round 15, boss rooms (H, pilot `bossrooms` = sprite data of all 512 slots, + map levels' exits followed through
     their rooms): Koopa Kid 29 (kind = the sprite's y tile, `Spr029_KoopaKids_Init`: 0 Morton 1 Roy 2 Ludwig 3 Iggy
@@ -559,7 +565,8 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
     Pilot `ppuw 212C <mask>` shows one layer at a time (TM is written only at level load).
   - Round 20, MC story-mode art (H, SWF + renders): the camera clip (447) sets `_root.BG`'s position and scale to its
     own every frame: the BG clips (469 in areas 2-3; 489 in area 4, two copies of the same wall 400 stage px apart,
-    239 frames moving one copy down, started by the lift's Space) are locked to the screen, 705 x 405 stage px.
+    239 frames moving one copy down, started by the lift's Space) are locked to the screen, 700 stage px wide (round 21: sprite 489 spans -350 to 350; the
+    705 used before left two black columns at the right).
     Areas 1 and 5 have no BG: their sky is a gradient shape in the picture. Area 2's grey rectangle (shape 14, depth
     1) sits under its BG (depth 2): never seen. MC's stone weave repeats every 16 px at SNES scale (exactly
     across, about down); its brown blocks are about 15.5 px; the stone's border from the edge in: dark (32), light
@@ -600,6 +607,16 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
     feet where they are (3.1 stage px into the ground every frame). The port's overlay blits scales within 0.07 of 1
     unscaled; anchored at the top-left that sank his feet up to 3 px; it now keeps the scaled image's bottom edge and
     horizontal centre (feet on the same row in every frame).
+  - Round 21, MC's clouds (H, timelines): area 5's (clip 500) drift: 199 frames, 150.5 twips to the left in each, then from the
+    start = one repeat of 499 SNES px; no script stops them. Area 1's (clip 123) stand still. Sky 498 and fog 559 are one
+    colour per row.
+  - Round 21, MC's lava (H, pictures): one flat surface per area, in front of the ground: pillars and floors standing in it are
+    red below its line and glow above it.
+  - Round 21, SMW's sprite loader (H, `smw_02.c`): it walks a level's sprite list once per screen and stops at the first entry of
+    a later screen: a list must be sorted by screen, or sprites never load. On a save with the Special World beaten it loads
+    sprite 04 as 07.
+  - Round 21, SMW's save (H, `smw_04.c`): the four switch palace flags ($1F27) are saved (offset 0x85 of a file); with a flag
+    set the palace is built without its big switch.
   - Round 20, SMW's cape (H, `CheckPlayerAttackToNormalSpriteColl_029404`): the cape sets $154C = 8 on a sprite it hits,
     and the cape and contact checks skip sprites whose $154C is not 0. The MC Koopa and Bowser hooks set 32 (MC's
     own hurt time is longer than SMW's 8 frames of spin): one cape hit every 32 frames.
@@ -648,4 +665,4 @@ The combo state machine is the attack clip's onEnterFrame (`DefineSprite_432/fra
 
 ## 4. Other
 - Sprite 447 is the camera (zooms 200–300% while airborne). It's MC presentation only; SMW keeps its own camera.
-- Sprite 532 is a boss; 163 and 445 are enemies. Enemies react to `hero.attack.hit1..hit6` hit shapes. Knockback and damage per hit level are in 532's script (hit1 = 1 dmg … hit4 = 4 dmg).
+- Sprite 532 is a boss; 163 is an enemy (the only one: 445 is the level's exit marker, an invisible box with an arrow and the word SPACE). Enemies react to `hero.attack.hit1..hit6` hit shapes. Knockback and damage per hit level are in 532's script (hit1 = 1 dmg … hit4 = 4 dmg).

@@ -55,6 +55,8 @@ static const struct { char ch; const char *rows[6]; } kExtraGlyphs[] = {
   { '<', { "   ## ", "  ### ", " #### ", " #### ", "  ### ", "   ## " } },
   { '>', { " ##   ", " ###  ", " #### ", " #### ", " ###  ", " ##   " } },
   { '=', { "      ", "######", "######", "      ", "######", "######" } },
+  { '^', { "      ", "  ##  ", " #### ", "######", "      ", "      " } },  // more rows above
+  { '_', { "      ", "      ", "######", " #### ", "  ##  ", "      " } },  // more rows below
   { '\'', { "  ##  ", "  ##  ", " ##   ", "      ", "      ", "      " } },
   { '[', { " #### ", " ##   ", " ##   ", " ##   ", " ##   ", " #### " } },
   { ']', { " #### ", "   ## ", "   ## ", "   ## ", "   ## ", " #### " } },
@@ -223,7 +225,7 @@ static void DimFrame(void) {
 static void DrawChar(int x, int y, char ch, uint32 col) {
   if (ch >= 'a' && ch <= 'z' && ch != 'x') ch -= 32;  // 'x' is SMW's times sign ("3x")
   if (ch == ' ') return;
-  uint8 (*g)[8] = g_font[(uint8)ch];
+  uint8 (*g)[8] = g_font[(uint8)ch < 128 ? (uint8)ch : '?'];
   bool any = false;
   for (int i = 0; i < 64; i++) any |= ((uint8 *)g)[i] != 0;
   if (!any) g = g_font['?'];
@@ -252,11 +254,16 @@ static void DrawItemIcon(int x, int y, int item) {  // 16x16, top-left at (x, y)
 }
 
 static void DrawText(int x, int y, const char *s, uint32 col) {
-  for (; *s; s++, x += 8)
-    DrawChar(x, y, *s, col);
+  for (; *s; s++)
+    if ((*s & 0xc0) != 0x80)  // (a key name beyond ASCII is UTF-8: one letter, not two)
+      DrawChar(x, y, *s, col), x += 8;
 }
 
-static int TextW(const char *s) { return (int)strlen(s) * 8; }
+static int TextW(const char *s) {
+  int w = 0;
+  for (; *s; s++) w += (*s & 0xc0) != 0x80 ? 8 : 0;
+  return w;
+}
 
 static void DrawMsgText(int x, int y, const char *s, int n, uint32 col) {  // the message-box font, n characters
   if (!g_msg_ok) {  // no game graphics: the menu font
@@ -716,6 +723,7 @@ bool Menu_HandleKey(SDL_Keycode key, SDL_Keymod mod, bool pressed, bool repeat) 
       if (key == SDLK_ESCAPE) { g_m.capture = -1; return true; }
       if (key == SDLK_LSHIFT || key == SDLK_LCTRL || key == SDLK_LALT || key == SDLK_RCTRL || key == SDLK_RALT)
         return true;  // wait for the key itself (a lone modifier is not a binding, except Right Shift)
+      if (key == SDLK_F4 && (mod & KMOD_ALT)) return true;  // Alt+F4 closes the window: not a binding
       Config_SetKeyBinding(g_m.capture, Config_KeyFromSdl(key, (SDL_Keymod)0));
       g_m.dirty = true;
       g_m.capture = -1;
@@ -1091,7 +1099,8 @@ static void DrawMenu(void) {
       DrawText(vx, ry, val, it->kind == K_OPTION && !strcmp(val, "OFF") ? kColGray : col);
     }
   }
-  if (g_m.scroll > 0) DrawChar(x + w - 12, y + 20, '<', kColGray);  // more above
+  if (g_m.scroll > 0) DrawChar(x + w - 12, y + 22, '^', kColYellow);  // more above
+  if (g_m.scroll + vis < n) DrawChar(x + w - 12, y + 26 + (vis - 1) * row_h, '_', kColYellow);  // more below
   if (desc_h) {
     int dy = y + 24 + vis * row_h + 2;
     FillRect(x + 8, dy, w - 16, 1, kColBorder2);

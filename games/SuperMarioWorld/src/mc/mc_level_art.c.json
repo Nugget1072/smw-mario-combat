@@ -4,7 +4,7 @@
    "area": 1,
    "w": 1536,
    "h": 432,
-   "runs": 12907,
+   "runs": 13117,
    "props": 1,
    "sky": true
   },
@@ -12,7 +12,7 @@
    "area": 2,
    "w": 1536,
    "h": 432,
-   "runs": 7074,
+   "runs": 7109,
    "props": 8,
    "sky": false
   },
@@ -20,7 +20,7 @@
    "area": 3,
    "w": 1536,
    "h": 432,
-   "runs": 15872,
+   "runs": 16883,
    "props": 17,
    "sky": false
   },
@@ -28,7 +28,7 @@
    "area": 4,
    "w": 1024,
    "h": 432,
-   "runs": 4407,
+   "runs": 4431,
    "props": 5,
    "sky": false
   },
@@ -36,16 +36,16 @@
    "area": 5,
    "w": 768,
    "h": 432,
-   "runs": 4346,
+   "runs": 3542,
    "props": 0,
    "sky": true
   }
  ],
  "wall": [
   256,
-  147
+  148
  ],
- "wall_period": 145.24822695035462,
+ "wall_period": 146.28571428571428,
  "props": [
   "area 1 prop at 1195,128 158x174: stands, moved +3",
   "area 2 prop at 1244,22 21x52: stands, moved +6",
@@ -79,5 +79,5 @@
   "area 4 prop at 159,344 20x52: stands, moved +4",
   "area 4 prop at 219,344 20x52: stands, moved +4"
  ],
- "bytes": 89212
+ "bytes": 90164
 }

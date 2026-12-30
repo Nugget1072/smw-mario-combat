@@ -1,0 +1,28 @@
+# ALWAYS YOSHI in the boss rush (round 21): Yoshi waits outside, Mario stands on Reznor's bridge (he fell through it on
+# Yoshi, again and again). "poke 13C6 1" ends the first three fights as won.
+loadstate 9
+wait 5
+cheat 1 1
+cheat 12 1
+bossrush all
+waitmode 0F 60
+waitmode 14
+wait 60
+poke 13C6 1
+wait 170
+waitmode 14
+wait 60
+poke 13C6 1
+wait 170
+waitmode 14
+wait 60
+poke 13C6 1
+wait 170
+waitmode 14
+wait 5
+shot start
+wait 20
+wait 200
+shot stands
+rushinfo
+quit

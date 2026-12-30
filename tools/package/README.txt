@@ -76,14 +76,16 @@ Gamepad (XInput)
 - Start: pause
 - Back: select
 - RB (right bumper): SWITCH MARIO
-- L3 or R3 (click a stick): SETTINGS menu
+- L3 or R3 (click a stick): SETTINGS menu (unless you give that button another
+  job on the GAMEPAD page)
 
 Window and other keys
 - Alt+Enter or F11: fullscreen
 - F3: FPS counter
 - Ctrl+Up / Ctrl+Down: window size
 - P: pause
-- Shift+F1..F10: save state; F1..F10: load state (except F3, the FPS counter)
+- Shift+F1..F10: save state; F1..F10: load state (except F3, the FPS counter).
+  They also remember the boss rush, a practice level and the Mario Combat level.
 - Ctrl+R: reset
 - Tab: fast-forward (hold)
 
@@ -136,7 +138,8 @@ Pages:
   - One-hit mode: any hit is fatal
   - No knockback (MC), or Knockback (MC) 1X to 20X: how far hits throw him
   - Power-up lock: always mushroom, feather or fire flower
-  - Always Yoshi / Flying Yoshi
+  - Always Yoshi / Flying Yoshi (Yoshi waits outside the boss rush and the
+    Mario Combat level)
   - Life steal (MC): every punch that lands gives back half a point of life
   MOVES
   - Super punch (MC): every punch knocks out any normal enemy at once

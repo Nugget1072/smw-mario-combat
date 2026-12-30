@@ -1,7 +1,9 @@
 // True-colour sprite overlay merged into the SNES PPU output per scanline.
 // Mario Combat's art has more colours than an SNES palette, so the hero is drawn here with a z value equal to the
-// OBJ priority SMW gives the player. ppu.c composes each line and then lets overlay pixels win wherever their z is
-// at least the PPU pixel's z, so the hero still goes behind pipes and foreground layers exactly like OAM Mario.
+// OBJ priority SMW gives the player. His opaque pixels are first put into ppu.c's sprite line at Mario's OAM slot
+// (McOverlay_FillObjLine) and, once the line is composed, painted only where that exact z survived, so the hero goes
+// behind pipes, foreground layers and sprites exactly like OAM Mario. Translucent pixels are painted wherever their z
+// is at least the PPU pixel's z; the HUD (z 0xffff) always is.
 #pragma once
 #include "../types.h"
 #include "mc_data.h"
@@ -9,6 +11,7 @@
 enum { kMcOverlayW = 256, kMcOverlayH = 240 };
 
 void McOverlay_BeginFrame(void);
+void McOverlay_ClearHud(void);  // drops what was drawn with z 0xffff (the life bar), keeps the rest
 // m maps image pixels -> screen pixels. z = PPU z-buffer value of a sprite pixel at the wanted priority.
 void McOverlay_DrawImage(const McImage *im, const float *m, const int16 *cx, uint16 z);
 void McOverlay_DrawRect(int x0, int y0, int x1, int y1, uint32 argb, uint16 z);

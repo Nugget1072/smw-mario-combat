@@ -648,7 +648,9 @@ error_reading:;
         }
         if (gi) {
           int b = RemapSdlButton(event.cbutton.button);
-          if (down && (b == kGamepadBtn_L3 || b == kGamepadBtn_R3)) {  // L3 / R3 always open the settings
+          // L3 / R3 open the settings, unless the player gave that button another job on the GAMEPAD page
+          if (down && (b == kGamepadBtn_L3 || b == kGamepadBtn_R3) &&
+              !FindCmdForGamepadButton(b + gi->index * kGamepadBtn_Count, gi->modifiers)) {
             Menu_Open();
             break;
           }
@@ -700,6 +702,7 @@ error_reading:;
     // go to the other window)
     if ((menu_open && !menu_was_open) || (g_unfocused && !was_unfocused)) {
       g_input_state = 0;
+      g_turbo = 0;
       for (int i = 0; i < 2; i++)
         g_gamepad[i].modifiers = 0, g_gamepad[i].axis_buttons = 0;
     }
@@ -810,6 +813,7 @@ error_reading:;
     }
   }
 
+  Menu_Close();  // QUIT GAME, or the window closed with the menu open: closing the menu saves the changed settings
   if (g_config.autosave)
     HandleCommand(kKeys_Save + 0, true);
   Pilot_Shutdown();
@@ -975,9 +979,21 @@ static void HandleCommand(uint32 j, bool pressed) {
 }
 
 static void HandleInput(int keyCode, int keyMod, bool pressed) {
-  int j = FindCmdForSdlKey(keyCode, (SDL_Keymod)keyMod);
+  // Letting go of a key ends everything it can hold down (game buttons of both players, fast-forward), whichever
+  // modifiers are down by now: else it stays on when Shift, Ctrl or Alt was pressed or let go in between.
+  if (!pressed) {
+    for (int m = 0; m < 8; m++)
+      HandleCommand(FindCmdForSdlKey(keyCode, (SDL_Keymod)((m & 1 ? KMOD_SHIFT : 0) | (m & 2 ? KMOD_CTRL : 0) |
+                                                           (m & 4 ? KMOD_ALT : 0))), false);
+    return;
+  }
+  // A game button also works while Shift, Ctrl or Alt is down (Right Shift is SELECT), unless that combination is a
+  // command of its own.
+  int j = FindCmdForSdlKey(keyCode, (SDL_Keymod)keyMod), plain = FindCmdForSdlKey(keyCode, KMOD_NONE);
+  if (j == 0 && plain >= kKeys_Controls && plain <= kKeys_ControlsP2_Last)
+    j = plain;
   if (j != 0)
-    HandleCommand(j, pressed);
+    HandleCommand(j, true);
 }
 
 static uint32 GetActiveControllers() {

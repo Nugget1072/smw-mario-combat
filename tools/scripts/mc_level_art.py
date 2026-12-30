@@ -11,7 +11,7 @@ The game hides SMW's tile layers in the MC level. What shows is drawn per screen
    MC's props (Bowser statues, pillars, chains, the castle, the red door) taken out of MC's pictures (MC's ground,
    lava and spikes art removed), each snapped onto the tile ground it stands on (or hangs from), the door onto its
    door tiles; MC's lava (its colour; the game draws its surface, sprite 141, and its glow), spikes, pipe and bridge drawn on their own
-   tiles. 255 colours with alpha, run-length coded by row;
+   tiles. Up to 255 colours with alpha, run-length coded by row;
 3. under it: the sky's colour per row (areas 1, 5), else MC's castle wall locked to the screen (BG 489, screen-wide).
 Writes <work_dir>/layers_<frame>/ (mc_level_render.py --layers), <work_dir>/area<n>_art.png previews (as the game
 draws them, the wall repeated) and <out_c_file>.json.
@@ -25,9 +25,12 @@ FRAMES = [486, 488, 490, 492, 496]
 ROWS = 432
 HIDE = ['469', '489', '14']  # the BG clips (screen-locked), area 2's grey under its BG
 BACKDROP = {1: {120, 123}, 5: {498, 500, 559}}  # sky, clouds, fog: as MC draws them, behind everything
+DRIFT = {5: (199, 199 * 150.5 / 60)}  # clip 500 (area 5's clouds): 199 frames, each 150.5 twips to the left; then it
+# starts over, one repeat of its pattern (499 px) further on. Exported once as a strip, the sky and fog mixed in (they
+# are the same all along a row); the game slides it
 LAVA_IDS = {141, 142}  # MC's lava surface tiles and body: drawn on the lava tiles instead
 DOOR_ID = 476
-STAGE_W = 705  # BG 469 / 489's width in stage px (centred on the screen)
+STAGE_W = 700  # BG 469 / 489's width in stage px (centred on the screen)
 SOLID = 'SBR'
 
 
@@ -87,8 +90,9 @@ def components(alpha):
 
 def stone_tile(can, solid):
     """A 16 x 16 tile of the area's stone, level-aligned (tile[ly & 15][lx & 15] continues the picture's pattern):
-    the opaque cell inside the ground whose picture repeats best 16 px to the right and below, the most contrasted of
-    those (MC's stone weave, not its smoother stair stone)."""
+    of the opaque cells inside the ground whose picture repeats exactly 16 px to the right and below (no outline or
+    seam in them), the most contrasted (MC's stone weave, not its smoother stair stone), the lowest (area 3's ceiling
+    has the weave mirrored)."""
     R, W = len(solid), len(solid[0])
     best = None
     for r in range(1, R - 1):
@@ -104,7 +108,7 @@ def stone_tile(can, solid):
             rgb = a[..., :3]
             if (rgb[..., 0] > rgb[..., 1] + 12).mean() > 0.2:  # (lava over it, not stone)
                 continue
-            key = (err > 8, -float(rgb.std()))
+            key = (err > 0.5, -round(float(rgb.std())), -r)
             if best is None or key < best[0]:
                 best = (key, X, Y)
     X, Y = best[1], best[2]
@@ -184,9 +188,15 @@ def quantize(can):
     a = can.copy()
     a[a[..., 3] < 8] = 0
     a[a[..., 3] >= 248, 3] = 255
-    q = Image.fromarray(a, 'RGBA').quantize(255, method=Image.Quantize.FASTOCTREE)
-    pal = np.array(q.getpalette(rawmode='RGBA')[:255 * 4], np.uint32).reshape(-1, 4)
-    idx = np.asarray(q).astype(np.int32) + 1
+    # MC's own colours, as they are; past 255 of them the rarest become the nearest of the others (Pillow's quantizer
+    # left under 20 colours: a banded sky, area 5's blue clouds as grey as the sky)
+    cols, inv, count = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True, return_counts=True)
+    count[cols[:, 3] == 0] = 0
+    keep = np.argsort(-count, kind='stable')[:255]
+    keep = keep[count[keep] > 0]
+    pal = cols[keep].astype(np.uint32)
+    near = np.array([((cols[keep].astype(np.int32) - c.astype(np.int32)) ** 2).sum(1).argmin() for c in cols])
+    idx = near[inv.reshape(-1)].reshape(a.shape[:2]).astype(np.int32) + 1
     idx[a[..., 3] == 0] = 0
     argb = (pal[:, 3] << 24) | (pal[:, 0] << 16) | (pal[:, 1] << 8) | pal[:, 2]
     return [0] + [int(v) for v in argb] + [0] * (256 - 1 - len(argb)), idx
@@ -273,7 +283,8 @@ def build_area(n, a, f, wdir, art, gmask_pic, parts, log):
             gone = np.isin(sq[:, 0] << 16 | sq[:, 1] << 8 | sq[:, 2], list(ground_cols))
             scene_l[ys[gone], xs[gone]] = 0
     pic = np.zeros((ROWS, W, 4), np.float32)
-    pic[:] = back_l
+    if n not in DRIFT:  # (else the game draws the backdrop, moving, behind this picture)
+        pic[:] = back_l
     props = 0
     for ys, xs in components((scene_l[..., 3] > 0.06) | keep_l):
         if len(ys) < 25 or not (scene_l[ys, xs, 3] > 0.06).any():  # (no prop: MC's ground greys alone, a brown
@@ -360,6 +371,8 @@ def build_area(n, a, f, wdir, art, gmask_pic, parts, log):
         while img.shape[0] < h:  # (taller: one more body row)
             img = np.concatenate([img[:20], img[19:20], img[20:]])
         over(pic, img[:h], c0 * 16, top * 16)
+    if n in DRIFT:  # (drawn over nothing: the colour came out times its alpha)
+        pic[..., :3] /= np.maximum(pic[..., 3:4], 1e-6)
     return pic, back_l, props
 
 
@@ -410,6 +423,17 @@ def main():
         numbers(L, 'kArea%dPal' % n, 'uint32', pal, 8, '0x%08x')
         numbers(L, 'kArea%dRows' % n, 'uint32', rows, 16)
         numbers(L, 'kArea%dRle' % n, 'uint8', data, 32)
+        if n in DRIFT:
+            strip = (np.clip(back[:, :int(DRIFT[n][1])], 0, 1) * 255 + 0.5).astype(np.uint8)
+            strip[..., :3] = np.where(strip[..., 3:4] == 0, sky[:, None, :], strip[..., :3])
+            strip[..., 3] = 255
+            cpal, cidx = quantize(strip)
+            cdata, crows = rle(cidx)
+            numbers(L, 'kArea%dCloudPal' % n, 'uint32', cpal, 8, '0x%08x')
+            numbers(L, 'kArea%dCloudRows' % n, 'uint32', crows, 16)
+            numbers(L, 'kArea%dCloudRle' % n, 'uint8', cdata, 32)
+            L.append('static const McLevelClouds kArea%dClouds = { %d, %d, %.4ff, kArea%dCloudPal, kArea%dCloudRows, kArea%dCloudRle };'
+                     % (n, strip.shape[1], DRIFT[n][0], DRIFT[n][1], n, n, n))
         numbers(L, 'kArea%dStone' % n, 'uint32', argb_words(stone), 8, '0x%08x')
         if sky is not None:
             numbers(L, 'kArea%dSky' % n, 'uint32', [int(c[0]) << 16 | int(c[1]) << 8 | int(c[2]) for c in sky], 8, '0x%06x')
@@ -419,6 +443,8 @@ def main():
         pv = np.zeros((ROWS, W, 3), np.float32)
         if sky is not None:
             pv[:] = sky[:, None, :]
+            if n in DRIFT:
+                pv[:] = np.tile(strip[..., :3], (1, W // strip.shape[1] + 1, 1))[:, :W]
         else:
             for y in range(ROWS):
                 pv[y] = np.tile(wall[int(y % period), :, :3], (W // 256 + 1, 1))[:W]
@@ -433,8 +459,9 @@ def main():
     L.append('const McLevelPicture kMcLevelPictures[%d] = {' % len(level))
     for s in side:
         n = s['area']
-        L.append('  { %d, %d, kArea%dPal, kArea%dRows, kArea%dRle, kArea%dStone, %s },' % (
-            s['w'], s['h'], n, n, n, n, 'kArea%dSky' % n if s['sky'] else 'NULL'))
+        L.append('  { %d, %d, kArea%dPal, kArea%dRows, kArea%dRle, kArea%dStone, %s, %s },' % (
+            s['w'], s['h'], n, n, n, n, 'kArea%dSky' % n if s['sky'] else 'NULL',
+            '&kArea%dClouds' % n if n in DRIFT else 'NULL'))
     L.append('};')
     L.append('const uint32 *const kMcLevelBrown = kBrown;')
     L.append('const uint32 *const kMcLevelLava = kLavaPx;')

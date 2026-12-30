@@ -1,0 +1,51 @@
+# The Mario Combat level's look (round 21), against Mario Combat's pictures (work/mc_level/area_*.png): smooth sky and
+# moving clouds (areas 1, 5), one lava surface in front of the pillars, the clean stone weave, no black line at the right.
+loadstate 9
+wait 5
+cheat 1 1
+mclevel 1
+waitmode 0F 60
+waitmode 14
+wait 60
+clearsprites
+peek 1A 4
+shot area1_sky
+glide 560 200
+glide 590 326
+glide 604 326
+glide 590 326
+glide 604 326
+glide 590 326
+glide 604 326
+glide 590 326
+peek 1A 4
+shot area1_pillars
+mclevel 2
+waitmode 0F 60
+waitmode 14
+wait 60
+glide 285 375
+glide 285 140
+peek 1A 4
+shot area2_stone
+mclevel 3
+waitmode 0F 60
+waitmode 14
+wait 60
+clearsprites
+peek 1A 4
+shot area3_stone_and_black_line
+glide 60 40
+glide 1300 40
+glide 1424 120
+wait 90
+clearsprites
+peek 1A 4
+shot area3_stone_frame
+mclevel 5
+waitmode 0F 60
+waitmode 14
+wait 60
+peek 1A 4
+shot area5_clouds_missing
+quit

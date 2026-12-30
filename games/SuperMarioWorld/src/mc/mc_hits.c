@@ -50,6 +50,8 @@ void McHits_FrameBegin(void) {
   if (g_tick_now) g_tick_acc -= 60;
 }
 
+void McHits_SaveLoad(SaveLoadInfo *sli) { sli->func(sli, g_h, sizeof(g_h)); }
+
 void McHits_OnSpriteInit(uint8 k) {
   if (k < 12) memset(&g_h[k], 0, sizeof(g_h[k]));
 }

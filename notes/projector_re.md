@@ -27,7 +27,7 @@ decompiled code. **L** means a hunch.
 
 **Raw outputs**
 - ghidra-mcp: `work/ghidra/*.txt|*.c|*.json`.
-- rea: `work/rea/`.
+- rea: `work/rea/` (here and below: no longer kept, only the conclusions in this note are).
 
 ## (a) How the projector finds its embedded SWF — **H**
 

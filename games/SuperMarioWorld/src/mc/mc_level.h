@@ -7,6 +7,7 @@
 #ifndef SMW_MC_MC_LEVEL_H_
 #define SMW_MC_MC_LEVEL_H_
 #include "../types.h"
+#include "../snes/saveload.h"
 
 const char *McLevel_Start(void);    // the menu's MARIO COMBAT: NULL, or why it can't start now
 const char *McLevel_StartAt(int area);  // (pilot mclevel <area>: from that area, 0-4)
@@ -18,6 +19,8 @@ bool McLevel_Bowser(void);          // ... or MC's Bowser (the last area)
 
 // Hooks (SMW's level load and frame)
 void McLevel_Frame(void);                         // every game frame (LevelSelect_Frame)
+void McLevel_SaveLoad(SaveLoadInfo *sli);         // save states (common_rtl.c)
+void McLevel_OnStateLoaded(void);
 void McLevel_AfterLoadLevel(void);                // GameMode11, after LoadLevel: the area to build, Mario's start
 void McLevel_BuildArea(void);                     // LoadSublevel, after the base room's objects: the area's tiles
 const uint8 *McLevel_SpriteList(const uint8 *base);  // GetSpriteListPtr: the area's sprites while active

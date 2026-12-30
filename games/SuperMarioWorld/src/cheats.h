@@ -4,8 +4,10 @@
 
 // Once per frame, before the game frame runs: applies the active cheats.
 void Cheats_Frame(void);
+void Cheats_OnStateLoaded(void);
 bool Cheats_NoDamage(void);
 bool Cheats_InfiniteLife(void);
+bool Cheats_SwitchBlocks(void);          // every level's ! blocks are there; the save's switch palace flags stay as they are
 bool Cheats_MoonJump(void);
 bool Cheats_PSpeed(void);
 bool Cheats_ReplayLevels(void);

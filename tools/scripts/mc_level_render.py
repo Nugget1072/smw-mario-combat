@@ -115,7 +115,8 @@ def main():
             if not lst:
                 continue
             im = render(lst)
-            ys, xs = np.where(im[..., 3] > 0.01)
+            im[..., :3] /= np.maximum(im[..., 3:4], 1e-6)  # (drawn over nothing: the colour came out times its alpha,
+            ys, xs = np.where(im[..., 3] > 0.01)  # and half-clear parts, area 5's clouds, dark)
             if not len(xs):
                 continue
             x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1

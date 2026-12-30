@@ -20,6 +20,13 @@ void McOverlay_BeginFrame(void) {
   g_ov.active = false;
 }
 
+void McOverlay_ClearHud(void) {
+  for (int y = g_ov.ymin; y <= g_ov.ymax; y++)
+    for (int x = 0; x < kMcOverlayW; x++)
+      if (g_ov.z[y][x] == 0xffff)
+        g_ov.a[y][x] = 0;
+}
+
 bool McOverlay_Active(void) { return g_ov.active; }
 
 uint16 McOverlay_SpriteZ(int obj_priority) {

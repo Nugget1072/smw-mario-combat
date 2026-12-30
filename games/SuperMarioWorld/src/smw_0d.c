@@ -2,6 +2,7 @@
 #include "funcs.h"
 #include "smw_rtl.h"
 #include "variables.h"
+#include "cheats.h"
 
 void (*kProcessExtendedObjects_ExtendedObjectPtrs[256])(uint8 k) = {
     &ExtObj00_ScreenExit,
@@ -1990,7 +1991,7 @@ void ExtObj8E_YellowSwitchBlock_GreenSwitchBlockEntry(uint8 k) {  // 0db58b
 
 void ExtObj8E_YellowSwitchBlock_0DB58D(uint8 k) {  // 0db58d
   uint8 v1 = blocks_sub_scr_pos;
-  if (flag_activated_switches[k]) {
+  if (flag_activated_switches[k] || Cheats_SwitchBlocks()) {
     SetMap16HighByteForCurrentObject_Page01(blocks_sub_scr_pos);
     SetMap16LowByte(v1, kExtObj8E_YellowSwitchBlock_ActiveTiles[k]);
   } else {
@@ -2283,7 +2284,7 @@ void GrassObj32_BlueSwitchBlocks_0DB920(uint8 k) {  // 0db920
     do {
       SetMap16HighByteForCurrentObject_Page00(v1);
       uint8 r15 = kGrassObj32_BlueSwitchBlocks_InactiveTiles[k];
-      if (flag_activated_switches[k + 2]) {
+      if (flag_activated_switches[k + 2] || Cheats_SwitchBlocks()) {
         SetMap16HighByteForCurrentObject_Page01(v1);
         r15 = kGrassObj32_BlueSwitchBlocks_ActiveTiles[k];
       }

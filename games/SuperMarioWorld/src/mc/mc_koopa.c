@@ -90,6 +90,10 @@ void McKoopa_FrameBegin(void) {
 }
 
 void McKoopa_SpritesBegin(void) { g_frame++; }
+void McKoopa_SaveLoad(SaveLoadInfo *sli) {
+  sli->func(sli, g_k, sizeof(g_k));
+  sli->func(sli, &g_frame, sizeof(g_frame));
+}
 void McKoopa_OnSpriteInit(uint8 k) { if (k < 12) g_k[k].active = false; }  // a new sprite in this slot
 
 // On screen (with a margin for the art): SMW's own off-screen flags are set by its sprite drawing, which these Koopas
@@ -436,7 +440,7 @@ bool McKoopa_Punch(uint8 k, int level) {
 // SMW Mario's cape (or a block bounced into it) hits it as an MC hit, not SMW's one-swing knock-out, with a moment
 // of invincibility after (kMcCapeInvincible): a spinning cape doesn't defeat it in a blink.
 bool McKoopa_CapeHit(uint8 k, uint8 r14) {
-  if (!McKoopa_Enabled() || spr_spriteid[k] > 7 || !g_k[k].active) return false;
+  if (!McKoopa_Enabled() || !McKoopa_IsActive(k)) return false;  // (not a shell in the slot of one that is gone)
   Koopa *kp = &g_k[k];
   if (!kp->dead) {
     McHeroInfo hero;
@@ -486,8 +490,21 @@ static void PlayerContact(uint8 k, Koopa *kp, const McHeroInfo *hero) {
   }
 }
 
+void McKoopa_DrawKept(void) {
+  Setup();
+  for (uint8 k = 0; k < 12; k++)
+    if (McKoopa_Enabled() && McKoopa_IsActive(k) && spr_current_status[k])
+      Draw(k, &g_k[k]);
+}
+
 bool McKoopa_Main(uint8 k) {
-  if (!McKoopa_Enabled() || spr_spriteid[k] > 7) return false;
+  if (!McKoopa_Enabled() || spr_spriteid[k] > 7) {
+    if (g_k[k].active && spr_spriteid[k] <= 7) {  // the cheat was switched off: an ordinary Koopa again (InitKoopa)
+      g_k[k].active = false;
+      spr_property_bits1656[k] |= 0x10;
+    }
+    return false;
+  }
   Setup();
   Koopa *kp = &g_k[k];
   if (!kp->active || kp->seen + 1 < g_frame)  // a new Koopa in this slot (or one not seen for a while)
@@ -497,7 +514,13 @@ bool McKoopa_Main(uint8 k) {
     McHeroInfo hero;
     McSmw_GetHeroInfo(&hero);
     CheckNormalSpriteToNormalSpriteCollision(k);  // kicked shells, other enemies
-    if (spr_current_status[k] != 8) { kp->active = false; return true; }
+    if (spr_current_status[k] != 8) {
+      if (spr_current_status[k] == 2)  // knocked out by it: McKoopa_Dead shows the tumble from the next frame on
+        Draw(k, kp);
+      else
+        kp->active = false;
+      return true;
+    }
     if (g_tick_now) {
       KoopaTick(k, kp, &hero);
       AdvanceTimeline(kp, k);
@@ -507,7 +530,8 @@ bool McKoopa_Main(uint8 k) {
     // SMW's drawing (GetDrawInfo) sets the off-screen flags SubOffscreen reads; this Koopa is drawn by the overlay
     spr_xoffscreen_flag[k] = (uint16)(GetSprXPos(k) - mirror_current_layer1_xpos) >= 256;
     spr_yoffscreen_flag[k] = (uint16)(GetSprYPos(k) + 16 - mirror_current_layer1_ypos) >= 256;
-    SubOffscreen_Bank01_Entry1(k);
+    if (!kp->dead)  // (it falls with status 8: erased there, SMW would take it for one that walked off and load it again)
+      SubOffscreen_Bank01_Entry1(k);
     if (kp->dead && (int16)GetSprYPos(k) > (int16)mirror_current_layer1_ypos + 240) {
       spr_current_status[k] = 0;  // fell out of the level
       kp->active = false;

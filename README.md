@@ -31,7 +31,7 @@ The player guide (controls, menus, cheats) is [`tools/package/README.txt`](tools
   [MSYS2](https://www.msys2.org) (MINGW64).
 - **SDL2's MinGW development files**: `SDL2-devel-2.x.x-mingw.zip` from
   [SDL's releases](https://github.com/libsdl-org/SDL/releases) (SDL 2, not 3).
-- **Python 3** with `bsdiff4` (`pip install bsdiff4`), for extracting the game's assets from your ROM.
+- **Python 3** (no extra packages), for extracting the game's assets from your ROM.
 
 Everything the game itself needs (including Mario Combat's exported art, sounds and music) is already in the
 repository: the only file you add is the ROM.

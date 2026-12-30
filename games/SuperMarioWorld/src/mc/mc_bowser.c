@@ -12,8 +12,9 @@
 // - MC's stage edges: falling below the level (or into lava) is MC's `_y > 440` pit, and the teleport puts him back
 //   in the middle of the screen, as MC's (320, 250) is the middle of its arena. A defeated Bowser falls through the
 //   floor as in MC and is removed off-screen (MC fades to the next level instead).
-// - SMW Mario's weapons hit him like the hero's attacks of the matching strength (a fireball is a light hit, a stomp
-//   or the cape a medium one, a shell or a cape dive a strong one) instead of knocking a Koopa out at once.
+// - SMW Mario's weapons hit him like the hero's attacks of the matching strength (a fireball is a light hit, the cape
+//   a medium one, a shell, a cape dive or a spin jump / Yoshi stomp a strong one; a plain jump only bounces off)
+//   instead of knocking a Koopa out at once.
 // - Score: an SMW 1-up when he is defeated (he is a boss: 50 life, half of MC's 100 at the user's request), not MC's HUD score per hit.
 // - `this._height` (the ceiling probe) is his body without the health bar above it.
 #include <math.h>
@@ -111,6 +112,12 @@ bool McBowser_IsActive(uint8 k) {
 bool McBowser_IsDead(uint8 k) { return McBowser_IsActive(k) && g_b[k].dead; }
 
 void McBowser_SpritesBegin(void) { g_frame++; }
+void McBowser_SaveLoad(SaveLoadInfo *sli) {
+  sli->func(sli, g_b, sizeof(g_b));
+  sli->func(sli, g_flames, sizeof(g_flames));
+  sli->func(sli, g_waves, sizeof(g_waves));
+  sli->func(sli, &g_frame, sizeof(g_frame));
+}
 void McBowser_OnSpriteInit(uint8 k) { if (k < 12) g_b[k].active = false; }  // a new sprite in this slot
 
 void McBowser_FrameBegin(void) {
@@ -888,8 +895,23 @@ static void DrawEffects(void) {
   }
 }
 
+void McBowser_DrawKept(void) {
+  Setup();
+  for (uint8 k = 0; k < 12; k++)
+    if (McBowser_Enabled() && McBowser_IsActive(k) && spr_current_status[k])
+      Draw(k, &g_b[k]);
+  DrawEffects();
+}
+
 bool McBowser_Main(uint8 k) {
-  if (!McBowser_Enabled() || spr_spriteid[k] > 7) return false;
+  if (!McBowser_Enabled() || spr_spriteid[k] > 7) {
+    if (g_b[k].active && spr_spriteid[k] <= 7) {  // the cheat was switched off: an ordinary Koopa again (InitBowser)
+      g_b[k].active = false;
+      spr_property_bits1656[k] |= 0x10;
+      spr_property_bits1686[k] &= ~0x01;
+    }
+    return false;
+  }
   Setup();
   Bowser *b = &g_b[k];
   if (!b->active || b->seen + 1 < g_frame)  // a new Koopa in this slot (or one not seen for a while)

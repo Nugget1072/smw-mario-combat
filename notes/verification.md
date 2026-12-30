@@ -185,6 +185,29 @@ Test-infrastructure fixes (H):
 - `build_smw.ps1` rebuilds everything when any header is newer than smw.exe. The Makefile has no header dependencies, and a
   stale `pilot.o` saw the old `kCheat_Count` / `g_config` layout.
 
+## Round 21 (the flaws found while documenting; release v1.1)
+Each flaw was shown on v1.0 with a pilot (or a small program around the real `config.c`), then shown gone. The changes were
+reviewed line by line by separate agents, whose findings were reproduced, fixed and tested the same way.
+
+| What | How | Result | Evidence |
+|---|---|---|---|
+| Core | 7 traces, `mc_test --oracle` | 7 / 7 | |
+| Regression | `regress.ps1` | the 100 older pilots: same line for line as round 20 | `r21_regress_summary.txt` (104 with the new ones) |
+| Level select, boss rush | `levelselect_scenarios.py`, `bossrush_test.py` | 27 / 27, 9 / 9 | |
+| Cheats | `cheat_sweep.py` | 911 / 911 | |
+| The Mario Combat level, both Marios | searched again after the two missing Koopas came back, replayed by a plain pilot | BOWSER DOWN!, 0 hits, back on the map with the lives from before: MC Mario frame 11,406, SMW Mario 11,374 (H) | |
+| Older runs | boss rush, final level, combo replayed (their start scripts need one more `menukey Down` since round 20) | the boss rush in the same time as in round 19, 7:10.07; the final level into the ending. New finding: in the boss rush run Mario falls into Larry's lava after that win was counted (H) | |
+| Look of the level | pilot `mc_level_look_r21`, side by side with MC's pictures | smooth sky, clouds, stone and lava as MC's; the clouds move 50 px in 24 frames (the original's data: 50.2) (H) | `r21_mc_level_look.png`, `r21_sky_before_after.png`, `r21_moving_clouds.png`, `r21_missing_koopas.png` |
+| R key | real key events in a test build | before: black Mario, no level; after: nothing happens (H) | `r21_r_key_before.png` |
+| Leaving a practice run | pilot `practice_leave_r21` | lives 4, power 3 and Yoshi (0A) as before the run; the picture fades with the screen (H) | `r21_practice_leave.png` |
+| Save states | saved and loaded in a pause, in a death, in the level, in the boss rush, after a restart | Mario, the life bar and the MC enemies are there at once; the run goes on (H) | `r21_states_and_leaving.png` |
+
+Left as they are (small, cosmetic): in area 3 a hollow stone frame hangs over the pipe room; the lift of area 4 passes through
+a Mario who stands under it as it comes down (no harm done); in the 1-UP bonus game the life bar covers a few pixels.
+Also open: save states made with v1.0 inside the Mario Combat level, the boss rush or a practice level can't be continued.
+
+Not tested: a real gamepad, the visible window, sound by ear, two players.
+
 ## Round 20 (chat request: Mario Combat's own level in the level select, for both Marios; MC's damage)
 Core traces: 7/7 PASS. `regress.ps1`: 100 pilots; identical summaries to round 19 except the min life of the 10 pilots
 that take hits (each hit now 0.5, was 2.5: one hit 7.5 -> 9.5, Iggy's two 5.0 -> 9.0) (`r20_regress_summary.txt`).
@@ -196,7 +219,7 @@ pass the absolute path). The two runs: `r20_runs.txt`.
 
 | check | pilot / tool | result | evidence |
 |---|---|---|---|
-| The areas | `mc_level_export.py` previews (MC's picture with the SMW tiles over it) | five areas, 27 rows; ground, lava, spikes, brown blocks, door / pipe / lift where MC's are (H) | `r20_area1_tiles.png` .. `r20_area5_tiles.png` |
+| The areas | `mc_level_export.py` previews (MC's picture with the SMW tiles over it) | five areas, 27 rows; ground, lava, spikes, brown blocks, door / pipe / lift where MC's are (H) | `r20_area1_tiles.png` .. `r20_area5_tiles.png` (3 and 5: the first version, before follow-up 3 changed those areas) |
 | MC Mario beats it | `tas_backtrack.py mcl ... mc_runner --mcl` per area (`mclevel_chain.ps1`), then the kept run replayed by a plain pilot script with shots | all five areas, Bowser down, "BOWSER DOWN!", "MARIO COMBAT CLEAR!", the map with the run's lives given back; 0 hits in 9,464 frames (`tas_hits.py mcl a1 --to won_a5`) (H) | `r20_mc_mario_run.png` |
 | SMW Mario beats it | the same with session `mcls` (wall jump on, spin jumps on Bowser) | all five areas (wall jumps up area 2's shafts, the lift, Bowser stomped), the same ending; 0 hits, no power-down or life lost in 9,043 frames (`tas_hits.py mcls a1 --to won_a5`, which now also counts SMW Mario's power-downs). Runner fixes on the way: an SMW power-down and a death hidden by 1-UPs now count (one earlier "win" against Bowser was a death's restart: the replay showed it), the wall jump is pressed only while falling (SMW's grabs a wall only then, never the one it last left), X only to far or higher targets, a running hop across a gap to a lower one (H) | `r20_smw_mario_run.png` |
 | Menu | pilot (LEVEL SELECT from the settings menu, Return) | MARIO COMBAT first, its description, "MARIO COMBAT 1/5" and area 1; on the title: "START OR LOAD A GAME FIRST" (H) | `r20_menu_start.png`, `r20_menu_title_refused.png` |
@@ -269,7 +292,7 @@ Core traces: 7/7 PASS. `regress.ps1`: 90 pilots; the 82 of round 14 give identic
 
 | check | pilot / tool | result | screenshot |
 |---|---|---|---|
-| Bosses take punches | `boss_punch_test.py` (warp into each boss room from YI1, No damage + Infinite lives, MC Mario walks up and punches / jump-kicks) | Iggy, Morton, Big Boo, Lemmy, Ludwig, Roy, Wendy, Larry beaten (end-of-level, no death); Bowser beaten with jump kicks (13 hurt checks, Peach scene, `$13C6` 1). Reznor: punches knock them off (`$151C` per slot 0 -> 1), but the bot dies in the lava once the bridge crumbles (2 down); the full Reznor fight was won in the boss rush run below (H) | `r15_boss_punch.png`, `r15_boss_punch.txt` |
+| Bosses take punches | `boss_punch_test.py` (warp into each boss room from YI1, No damage + Infinite lives, MC Mario walks up and punches / jump-kicks) | Iggy, Morton, Big Boo, Lemmy, Ludwig, Roy, Wendy, Larry beaten (end-of-level, no death; found in round 18: no punch could hurt Morton, Roy and Ludwig yet, so the bot must have beaten those three by landing on them); Bowser beaten with jump kicks (13 hurt checks, Peach scene, `$13C6` 1). Reznor: punches knock them off (`$151C` per slot 0 -> 1), but the bot dies in the lava once the bridge crumbles (2 down); the full Reznor fight was won in the boss rush run below (H) | `r15_boss_punch.png`, `r15_boss_punch.txt` |
 | Boss rush | `bossrush_test.py` (7 scenarios), pilots `bossrush_r15` (the real menu), `bossrush_death_r15` | 7 PASS: 8 / 13 rooms in order, map / save bytes / lives / power back, retry and end-run on death, abandon by level select, started from a level, real fights by punches through 6 rooms (H) | `r15_bossrush_menu.png`, `r15_bossrush_death.png`, `r15_bossrush_and_dash.txt` |
 | Punched carryables | `stun_check.py`, pilot `stun_r15` | 0D Bob-omb, 0F Goomba, 11 Buzzy, A2 Mechakoopa: status 9 (stunned); 04-07 shelled Koopas: shell stunned + the Koopa walks out (no longer hit by the same punch); 08 / 0A para-Koopas: shell; a second punch kicks (status 10; Goombas / Bob-ombs / Mechakoopas land stunned again, as in SMW); 00-03, 13, 30, 31, 6F, BF knocked out as before; 46 Diggin' Chuck, AB Rex as before (H) | `r15_stun.png`, `r15_stun_check.txt` |
 | MC hit reactions | `mchits_sweep.py` (201 ids, on / off), pilots `mchits_chuck_r15`, `mchits_mole_r15` | Chucks and Monty Moles (out of the ground) fly back and slide; new flags only from the longer slide: 92-98 Chucks and 31 Bony Beetle slide past the right edge of one-screen Yoshi's House and are despawned (as anything knocked off screen); 33 Podoboo timeout and 29 / 36 / 1C / BD as since round 9 (M: by design) | `r15_mchits_chuck.png`, `r15_mchits_mole.png`, `r15_mchits_sweep_report.txt` |
@@ -428,8 +451,8 @@ King Koopas is checked by its own pilots. Sprite sweep: the same 18 explained di
 |---|---|---|---|
 | Flashing (slow motion / mirror / menu) | `rerender_test` (`shotre`: the frame drawn again without running the game) | before: 1371 px differ (6357 mirrored), status bar lost; after (`RtlDrawPpuFrame` shows the kept last real frame): 0 px (H) | `r7_rerender_before.png`, `r7_rerender_after.png` |
 | King Koopas script | `king_koopas` | breath / fire phases, a flame each time attackSpeed hits 1 (wavy path), after attack1 = 500 ticks five jumps toward Mario with a shockwave on each landing, then pant 300 ticks | `r7_king_koopas.png`, `r7_king_koopas_zoom.png`, `r7_bowser_export_sheet.png` |
-| Hits on Bowser | `king_koopas_hits`, `king_koopas_super`, `king_koopas_shell` | MC jab -1 (hurt clip, knockback); super punch: life 0, 1-UP, falls through the floor; fireball 99; cape 98; stomp -3 x2; kicked shell -4 once (shell slides on); star -4 per 24 frames; Yoshi's tongue: nothing (inedible); poked below the level: teleport to mid-screen, lands | `r7_king_koopas_hits.png`, `r7_king_koopas_super_punch.png`, `r7_king_koopas_shell.png` |
-| Bowser's attacks | `king_koopas_damage` | flame on MC Mario: life 10 -> 7.5, knocked back; on big SMW Mario: power-down | `r7_king_koopas_damage.png` |
+| Hits on Bowser | `king_koopas_hits`, `king_koopas_super`, `king_koopas_shell` | MC jab -1 (hurt clip, knockback); super punch: life 0, 1-UP, falls through the floor; fireball 99; cape 98; stomp -3 x2 (since round 8 he starts at 50; since round 20 a plain stomp does nothing, a spin jump takes 4); kicked shell -4 once (shell slides on); star -4 per 24 frames; Yoshi's tongue: nothing (inedible); poked below the level: teleport to mid-screen, lands | `r7_king_koopas_hits.png`, `r7_king_koopas_super_punch.png`, `r7_king_koopas_shell.png` |
+| Bowser's attacks | `king_koopas_damage` | flame on MC Mario: life 10 -> 7.5 (since round 20: 0.5 a hit), knocked back; on big SMW Mario: power-down | `r7_king_koopas_damage.png` |
 | In a level | `king_koopas_yi2` | YI2's eight Koopas become eight Bowsers on the ledge, breathing fire; nothing stuck | `r7_king_koopas_yi2.png` |
 | Mirror + slow motion | `king_koopas_mirror` | Bowser, flames and bar mirrored with the level, script at half speed | `r7_king_koopas_mirror_slowmo.png` |
 | Interactions audit | `mc_enemies_yoshi`, `mc_enemies_pause_yoshi`, `mc_enemies_despawn`, `mc_koopas*` | see the list below | `r7_mc_enemies_*.png` |

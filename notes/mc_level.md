@@ -34,8 +34,9 @@ bobbing white arrow (443) and the word SPACE (444), shown while the hero stands 
   isn't in MC's hitTest shape, but MC's Mario stands on it in the game); area 5's right pillar is cut to the bridge's
   height (both ends can be fallen off, as in MC).
 - **Lava**: SMW's tiles 0-5 are water (Mario swam in MC's lava): the level has air where the area's table has lava
-  (004 / 005) and `InLava` kills Mario there (both Marios), as SMW's lava and MC's deadZone do. MC's lava surface
-  (sprite 141: six shapes, five MC frames each) is drawn by the game from the table, animated (`McLevel_ArtLine`).
+  (004 / 005) and `InLava` kills Mario there (both Marios), as SMW's lava does (in MC, falling below `deadZone` only
+  puts the hero back at the spawn point, no life lost). MC's lava surface (sprite 141: six shapes, five MC frames
+  each) is drawn by the game from the table, animated (`McLevel_ArtLine`).
 - **Bowser** is never erased off screen in the level (`SubOffscreen` skipped): walking away doesn't reload him at full
   life. SMW Mario hurts him only with a spin jump (or from Yoshi); a plain jump bounces off (sound 1, no damage).
   MC Mario has no stomp (as in MC): landing on Bowser does nothing (the bounce, applied to him at first, held him on
@@ -43,24 +44,27 @@ bobbing white arrow (443) and the word SPACE (444), shown while the hero stands 
 - **Edges, as MC's** (follow-up 4): MC pushes the hero back inside `lScroll + 22` / `rScroll - 22` and its camera
   never shows past lScroll / rScroll. The exporter writes both per area (`McLevelArea` cam_x0 / cam_x1, wall_x0 /
   wall_x1; area 3's left camera limit 0, for its first pillar); `McLevel_BuildArea` puts invisible solid columns (tile
-  130 in the air cells, every row) just outside the hero's limits, and `McLevel_ClampCamera` (SMW's camera scroll,
-  `smw_00.c`) keeps the camera inside the camera limits, so nothing past MC's picture is ever on screen. Area 5's
-  pillars stay open on their outer sides (the walls stand inside the camera only), so both Marios and Bowser can still
-  fall off there.
+  130 in the air cells, every row) just outside the hero's limits (on the right in every area, on the left only in
+  areas 3 and 5: in 1, 2 and 4 that column would be off the level, and SMW's own screen edge holds Mario), and
+  `McLevel_ClampCamera` (SMW's camera scroll, `smw_00.c`) keeps the camera inside the camera limits, so nothing past
+  MC's picture is ever on screen. Area 5's pillars stay open on their outer sides (the walls stand inside the camera
+  only), so both Marios and Bowser can still fall off there.
 - **Camera on walls**: SMW's camera scrolls up with an airborne player only while `camera_bounce_off_spring_flag` is
   set (SMW Mario's wall jump sets it in `lm.c`); MC Mario's wall cling sets it too (`mc_smw.c`, cleared on landing),
   so the camera follows his wall jumps everywhere.
-- **Lava glow** (follow-up 4): MC's gradient (shapes 128 / 486: red, alpha 255 -> 0, centred on the surface): half
-  alpha at the surface fading out over 13 SNES px, drawn by `McLevel_ArtLine` per column from the lava's surface
-  (`FindLavaTops`; pillars standing in a pool take the pool's), over the ground and the picture (it was baked into the
-  picture, too strong and too tall).
+- **Lava and its glow** (round 21, as in MC): one surface per area (`FindLavaTops`), drawn in front of the ground, so pillars and
+  floors standing in it are red below its line (`LavaPixel`). The glow is MC's gradient (shapes 128 / 486: red, alpha 255 -> 0,
+  centred on the surface): half alpha at the surface fading out over 13 SNES px, over the ground and the picture and between
+  the flames.
+- **Clouds** (round 21): area 5's drift to the left as MC's: `mc_level_art.py` writes sky, clouds and fog as one repeat (499 px),
+  `CloudLine` slides it behind the picture (not while paused). Area 1's stand still, as in MC.
 - **Cape**: SMW Mario's cape gives MC Koopas and Bowser 32 frames of invulnerability per hit (`$154C`,
   `kMcCapeInvincible`), so the cape can't shred them; MC Mario's punches are untouched.
 - **Fitting 27 rows**: area 2 moved down 2 rows (its door was under SMW's status bar, which covers the top 32 px of
   the screen at the level's top), area 4 compressed: the lift rises 144 px (MC: 213) and the Koopas drop 80 px.
-- **SMW Mario**: MC's climbs are made for MC Mario's wall jumps and higher jump (about 98 px vs SMW's 70). In this
-  level SMW Mario has the wall jump (the WALL JUMP cheat's, `Cheats_WallJump`), and area 2 has two brown blocks MC
-  doesn't (helpers: steps on to the floating platform and off it).
+- **SMW Mario**: MC's climbs are made for MC Mario's wall jumps (his standing jump is no higher: 63 px vs SMW's 64). In
+  this level SMW Mario has the wall jump (the WALL JUMP cheat's, `Cheats_WallJump`), and area 2 has seven brown blocks
+  MC doesn't (helpers: a stair of six on to the floating platform and a step off it).
 - **Enemies**: the areas' Koopas are SMW Koopas (sprite 04) at MC's places (a sprite list of the level's own,
   `GetSpriteListPtr`) that the MC Koopa code takes over (`McKoopa_Enabled` while the level is on); area 5's is MC's
   Bowser (`McBowser_Enabled`). The cheats MC KOOPAS / KING KOOPAS don't matter there.
@@ -69,11 +73,12 @@ bobbing white arrow (443) and the word SPACE (444), shown while the hero stands 
   its marker starts it; it rises as MC's (378 frames = 315 MC ticks), MC's brown blocks, a platform for both
   Marios (`McLevel_SpritePhase`: SMW's on-solid-sprite, and MC's landing box `McSmw_LevelPlatformBox`); at the top it
   is blocks again, then the ledge with the cages goes and the Koopas drop. The next area when fewer than two Koopas
-  stand on it (one knocked off or defeated). MC's fall from the lift is the end of the run; here the lift comes back
-  down for Mario (he fell off on the way up, or stands on the floor 90 frames while it waits at the top) and Jump /
-  Punch / Up on the marker sends it up again (the cages stay open). SMW Mario is carried as by SMW's platforms: the
-  on-sprite flag is set at the start of `ProcessNormalSprites`, after SMW clears it (set earlier, it was lost and he
-  slid off the lift's end with his running speed).
+  stand on it (one knocked off or defeated). In MC the hero cannot leave the lift (starting it moves the scroll
+  limits to its span, and he is held inside them); here he can, and the lift comes back down for Mario (he fell
+  off on the way up, or stands on the floor 90 frames while it waits at the top) and Jump / Punch / Up on the marker
+  sends it up again (the cages stay open). SMW Mario is carried as by SMW's platforms: the on-sprite flag is set at
+  the start of `ProcessNormalSprites`, after SMW clears it (set earlier, it was lost and he slid off the lift's end
+  with his running speed).
 - **Music**: areas 1-4 SMW's castle music (the base room's). Area 5 MC's Bowser music (sound 560, which MC starts on
   Bowser's frame 496; 194 s, looped here): SMW's music fades during the load and none starts (the room's music register
   marked as continuing), MC's starts with the area (`McAudio_StartMusic`: 4-bit IMA ADPCM from

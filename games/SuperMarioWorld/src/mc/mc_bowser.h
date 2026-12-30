@@ -6,6 +6,7 @@
 #pragma once
 #include <stdbool.h>
 #include "../types.h"
+#include "../snes/saveload.h"
 
 bool McBowser_Enabled(void);
 // SprStatus08 / SprStatus02_Dead hooks: return true when Bowser handled the sprite this frame.
@@ -25,6 +26,8 @@ enum { kMcCapeInvincible = 32 };
 // His body box (level px) for SMW's sprite clipping (fireballs, cape, punches). False if the sprite is not Bowser.
 bool McBowser_Clipping(uint8 k, int *x, int *y, int *w, int *h);
 void McBowser_FrameBegin(void);    // once per frame (MC's 50 Hz clock inside SMW's 60)
+void McBowser_DrawKept(void);  // a save state loaded in a pause: he and his effects, once
+void McBowser_SaveLoad(SaveLoadInfo *sli);  // save states (common_rtl.c)
 void McBowser_SpritesBegin(void);  // ProcessNormalSprites start: counts the frames sprites run
 void McBowser_OnSpriteInit(uint8 k);  // SprStatus01_Init: a new sprite in slot k
 void McBowser_AfterSprites(void);  // after the sprite loop: his flames and shockwaves move, hit Mario and draw

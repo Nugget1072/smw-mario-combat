@@ -166,8 +166,8 @@ static const uint16 kArea1Tiles[2592] = {  // 96 columns x 27 rows, row by row
   0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025, 0x025,
 };
 static const McLevelObj kArea1Objs[] = {
-  { kMcObj_Koopa, 653, 262 },
   { kMcObj_Koopa, 414, 267 },
+  { kMcObj_Koopa, 653, 262 },
   { kMcObj_Koopa, 961, 281 },
   { kMcObj_Koopa, 1049, 286 },
   { kMcObj_Koopa, 1129, 286 },
@@ -526,8 +526,8 @@ static const McLevelObj kArea3Objs[] = {
   { kMcObj_Koopa, 698, 260 },
   { kMcObj_Koopa, 792, 260 },
   { kMcObj_Koopa, 1272, 260 },
-  { kMcObj_Koopa, 1352, 260 },
   { kMcObj_Koopa, 1192, 260 },
+  { kMcObj_Koopa, 1352, 260 },
   { kMcObj_Exit, 1439, 131 },
   { kMcObj_Spawn, 46, 322 },
 };
@@ -646,9 +646,9 @@ static const McLevelObj kArea4Objs[] = {
   { kMcObj_Koopa, 268, 385 },
   { kMcObj_Koopa, 468, 309 },
   { kMcObj_Koopa, 562, 309 },
-  { kMcObj_Exit, 718, 262 },
   { kMcObj_Koopa, 633, 80 },
   { kMcObj_Koopa, 792, 80 },
+  { kMcObj_Exit, 718, 262 },
   { kMcObj_Spawn, 49, 411 },
 };
 

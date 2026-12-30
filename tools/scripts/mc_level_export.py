@@ -152,6 +152,10 @@ def export_area(n, a, rdir):
         if k in ('koopa', 'exit', 'bowser') or m['name'] == 'spawnPoint':
             x, y = lvl(px(m))
             objs.append({'kind': 'spawn' if m['name'] == 'spawnPoint' else k, 'x': round(x), 'y': round(y)})
+    # the enemies by screen: SMW's sprite loader stops at the first one on a later screen than it is loading, so one
+    # listed after an enemy of a later screen never appears
+    enemy = lambda o: o['kind'] in ('koopa', 'bowser')  # noqa: E731
+    objs.sort(key=lambda o: (not enemy(o), o['x'] // 256 if enemy(o) else 0))
     # air the hero can reach: around every object
     open_cells = [(int(o['y'] // 16) + dr, int(o['x'] // 16)) for o in objs for dr in (-1, 0)]
     if not a.get('bridge'):

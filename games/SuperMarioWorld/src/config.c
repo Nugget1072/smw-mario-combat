@@ -37,10 +37,11 @@ static const uint16 kDefaultKbdControls[kKeys_Total] = {
   _(SDLK_1), _(SDLK_2), _(SDLK_3), _(SDLK_4), _(SDLK_5), _(SDLK_6), _(SDLK_7), _(SDLK_8), _(SDLK_9), _(SDLK_0), _(SDLK_MINUS), _(SDLK_EQUALS), _(SDLK_BACKSPACE), N, N, N, N, N, N, N,
   // Replay Ref State
   C(SDLK_1), C(SDLK_2), C(SDLK_3), C(SDLK_4), C(SDLK_5), C(SDLK_6), C(SDLK_7), C(SDLK_8), C(SDLK_9), C(SDLK_0), C(SDLK_MINUS), C(SDLK_EQUALS), C(SDLK_BACKSPACE), N, N, N, N, N, N, N,
-  // CheatLife, CheatJump, ToggleWhichFrame,
-  _(SDLK_w), _(SDLK_q), S(SDLK_r),
-  // ClearKeyLog, StopReplay, Fullscreen, Reset, Pause, PauseDimmed, Turbo, ReplayTurbo, WindowBigger, WindowSmaller, DisplayPerf, ToggleRenderer
-  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), _(SDLK_r),
+  // CheatLife, CheatJump, ToggleWhichFrame (no key: a black picture here),
+  _(SDLK_w), _(SDLK_q), N,
+  // ClearKeyLog, StopReplay, Fullscreen, Reset, Pause, PauseDimmed, Turbo, ReplayTurbo, WindowBigger, WindowSmaller, DisplayPerf,
+  // ToggleRenderer (no key: the old renderer draws neither MC Mario, the life bar nor the MC level)
+  _(SDLK_k), _(SDLK_l), A(SDLK_RETURN), C(SDLK_r), S(SDLK_p), _(SDLK_p), _(SDLK_TAB), _(SDLK_t), N, N, _(SDLK_f), N,
   // VolumeUp VolumeDown
   0, 0,
   // ToggleMario, Settings, ShowFps, FullscreenToggle (F3 is no longer load-state slot 3)
@@ -136,6 +137,11 @@ int FindCmdForSdlKey(SDL_Keycode code, SDL_Keymod mod) {
   return KeyMapHash_Find(key);
 }
 
+// Keys whose own name would end an entry of the list (,) or start a comment (#) in the ini file: these names instead.
+static const struct { const char *name; SDL_Keycode key; } kIniKeyNames[] = {
+  { "Comma", SDLK_COMMA }, { "Hash", SDLK_HASH }, { "Keypad Comma", SDLK_KP_COMMA }, { "Keypad Hash", SDLK_KP_HASH },
+};
+
 static void ParseKeyArray(char *value, int cmd, int size) {
   char *s;
   int i = 0;
@@ -155,6 +161,9 @@ static void ParseKeyArray(char *value, int cmd, int size) {
       }
     }
     SDL_Keycode key = SDL_GetKeyFromName(s);
+    for (int j = 0; j < countof(kIniKeyNames); j++)
+      if (StringEqualsNoCase(s, kIniKeyNames[j].name))
+        key = kIniKeyNames[j].key;
     if (key == SDLK_UNKNOWN) {
       fprintf(stderr, "Unknown key: '%s'\n", s);
       continue;
@@ -184,9 +193,9 @@ static int CountBits32(uint32 n) {
 
 static void GamepadMap_Add(int button, uint32 modifiers, uint16 cmd) {
   if ((joymap_size & 0xff) == 0) {
-    if (joymap_size > 1000)
+    if (joymap_size > 10000)  // (each GAMEPAD reset in the menu adds 14)
       Die("Too many joypad keys"); 
-    joymap_ents = (GamepadMapEnt*)realloc(joymap_ents, sizeof(GamepadMapEnt) * (joymap_size + 64));
+    joymap_ents = (GamepadMapEnt*)realloc(joymap_ents, sizeof(GamepadMapEnt) * (joymap_size + 256));
     if (!joymap_ents) Die("realloc failure");
   }
   uint16 *p = &joymap_first[button];
@@ -437,8 +446,12 @@ const char *Config_PadButtonName(int button) {
 static const char *IniKeyName(uint16 key, char *buf, int size) {
   // ini syntax: [Shift+|Ctrl+|Alt+]<SDL key name>
   SDL_Keycode code = (key & kKeyMod_ScanCode) ? (SDLK_SCANCODE_MASK | (key & 0x1ff)) : (key & 0x1ff);
+  const char *name = SDL_GetKeyName(code);
+  for (int i = 0; i < countof(kIniKeyNames); i++)
+    if (code == kIniKeyNames[i].key)
+      name = kIniKeyNames[i].name;
   snprintf(buf, size, "%s%s%s%s", key & kKeyMod_Shift ? "Shift+" : "", key & kKeyMod_Ctrl ? "Ctrl+" : "",
-           key & kKeyMod_Alt ? "Alt+" : "", SDL_GetKeyName(code));
+           key & kKeyMod_Alt ? "Alt+" : "", name);
   return buf;
 }
 
@@ -853,7 +866,7 @@ static bool HandleIniConfig(int section, const char *key, char *value) {
 
 static bool ParseOneConfigFile(const char *filename, int depth) {
   char *filedata = (char*)ReadWholeFile(filename, NULL), *p;
-  if (!filedata)
+  if (!filedata || !*filedata)  // (empty: a save that was cut off)
     return false;
   
   int section = -2;
@@ -898,12 +911,22 @@ void ParseConfigFile(const char *filename) {
   g_config.mc_damage_per_hit = 0.5f;  // MC's own enemies' punch: 20 hits from a full bar
   g_config.vsync = true;
   g_config.master_volume = 100;
+  g_config.rumble = 2;  // FULL, as in smw.ini: for a smw.user.ini from before this setting
 
   if (filename != NULL || !ParseOneConfigFile("smw.user.ini", 0)) {
     if (filename == NULL)
       filename = "smw.ini";
     if (!ParseOneConfigFile(filename, 0))
       fprintf(stderr, "Warning: Unable to read config file %s\n", filename);
+  }
+  // The first use of a key in the file wins, but the menu can put SWITCH MARIO, SETTINGS, FPS COUNTER and FULLSCREEN on a
+  // key that the file gives to a developer command further up (W, K, L, P, T, Tab): the player's choice takes it over.
+  for (int b = kBind_ToggleMario; b < kBind_Count; b++) {
+    uint16 k = Config_GetKeyBinding(b);
+    if (k && KeyMapHash_Find(k) > kKeys_ControlsP2_Last)
+      KillKeyEntries(k, 0), AddKeyEntry(k, BindCmd(b));
+    else if (k)
+      KillKeyEntries(0, BindCmd(b));  // a game button has this key: the menu shows ---, not a key that does nothing
   }
   RegisterDefaultKeys();
 }

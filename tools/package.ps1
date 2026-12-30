@@ -19,7 +19,7 @@ Pop-Location
 python -I "$root\tools\scripts\make_bps.py" "$work\smw.sfc" "$work\smw_assets_norom.dat" "$work\smw_assets.bps"
 
 # 2. finished\: only the delivered files are replaced. The player's own files there are left alone: the ROM they
-# supply, their settings (smw.user.ini), their saves (saves\) and the asset file the game builds from their ROM.
+# supply, their settings (smw.user.ini) and their saves (saves\).
 $delivered = 'smw.exe', 'smw.ini', 'smw_assets.bps', 'README.txt', 'LICENSE.txt'
 New-Item -ItemType Directory -Force $fin | Out-Null
 foreach ($f in $delivered) { Remove-Item "$fin\$f" -Force -ErrorAction SilentlyContinue }

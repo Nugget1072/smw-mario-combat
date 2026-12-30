@@ -5,6 +5,7 @@
 // opens, no midway point is kept, the save is not touched); coins, lives, score and power-ups carry on as normal.
 #pragma once
 #include "types.h"
+#include "snes/saveload.h"
 
 enum { kLevelSelectGroups = 11 };
 
@@ -35,6 +36,7 @@ void LevelSelect_Frame(void);
 // From LoadLevel (smw_05.c) when a level starts from the map: true and the level number when the level select starts
 // one (consumed).
 bool LevelSelect_TakeLevel(uint16 *level);
+void LevelSelect_SaveLoad(SaveLoadInfo *sli);  // save states (common_rtl.c)
 bool LevelSelect_SessionActive(void);  // a practice run is going on (the map will be put back)
 int LevelSelect_FindLevel(uint16 level);  // entry index of a level number, or -1
 // From LoadLevel: the level (or room) number just loaded; LevelSelect_LastLoaded returns it (-1 before any).
@@ -53,9 +55,9 @@ void LevelSelect_DebugClear(bool on);  // pilot `lsclear 0/1`: the starts' level
 const char *LevelSelect_StartBossRush(void);  // from the menu: NULL when it starts (next game frame), else why not
 bool LevelSelect_BossRushActive(void);
 int LevelSelect_BossRushCount(bool all);      // fights in a run
-bool LevelSelect_BossRushHud(char *buf, int n);
+bool LevelSelect_BossRushHud(char *buf, int n);  // the line shown during a run ("BOSS 2/8  1:23.45"); false if none
 // For the Mario Combat level (mc/mc_level.c, a run of its own): where a start is possible now (NULL) or why not; a room
 // started by number as a practice run (the boss rush's way); the boss rush ended.
 const char *LevelSelect_WhyNotStart(void);
 void LevelSelect_LaunchRoom(uint16 room, uint8 translevel, const char *name);
-void LevelSelect_AbandonRush(void);  // the line shown during a run ("BOSS 2/8  1:23.45"); false if none
+void LevelSelect_AbandonRush(void);

@@ -1,7 +1,7 @@
 # Project brief: Mario Combat's Mario inside Super Mario World (snesrev/smw)
 
-One brief for the whole project. It merges the round-1 brief and the round 2-8 briefs; rounds 9-16 were requests in
-chat and are summarised here too. What was built and verified in each round is in `HANDOFF.md` and
+One brief for the whole project. It merges the round-1 brief and the round 2-8 briefs; the rounds from 9 on were
+requests in chat and are summarised here too. What was built and verified in each round is in `HANDOFF.md` and
 `notes/verification.md`; the reverse-engineering knowledge is in `notes/DATA_NOTES.md`.
 
 ## Goal
@@ -36,7 +36,7 @@ the player adds their own *Super Mario World* (USA) ROM.
 5. **Readability and functionality come first.** Anything on screen looks as if it shipped with SMW: its fonts
    (menu GFX28, message box GFX2A), message-box panels, colours, icons and other game assets where possible (not
    required). When unsure, do what looks most like the game and works best.
-6. **Cheats change gameplay only**: no screen effects, no slow-down (the user's rule since round 12; the older Slow
+6. **Cheats change gameplay only**: no screen effects, no slow-down (the user's rule since round 7; the older Slow
    motion and Mirror mode cheats stay). A new cheat must be substantially different from the existing ones.
 7. **Prove it with evidence.**
    - Pilots (scripted input playback, `tools\pilots\`, `tools\scripts\run_pilot.ps1`) reproduce every bug before the
@@ -140,3 +140,6 @@ lava to Bowser's bridge) as one SMW level, for MC Mario and SMW Mario. It looks 
 collision; SMW's Koopas (turned into MC's), music and room changes; MC's enemies, exit arrow and lift. Where MC asks for Space, Jump, Punch
 or Up. MC Mario takes MC's own damage (0.5 of 10 per hit: 20 hits). Play-tested and beaten (Bowser defeated) with
 both Marios. The videos are no longer kept in `finished\` (the player removed them).
+**Round 21:** the project was documented for another agent, which turned up 35 flaws; the owner asked for the fixes and a new
+release (v1.1 on GitHub): the R key, lost settings, save states, practice runs, cheats that changed the save, and the Mario
+Combat level's enemies and look.

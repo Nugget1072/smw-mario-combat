@@ -36,7 +36,7 @@ static struct {
   int timer;
   int won;                  // frames since Bowser fell (0: not yet)
   uint32 anim;              // frames the level has run (not paused): MC's lava animation
-  uint8 lives, coins, item, power;
+  uint8 lives, coins, item, power, yoshi;
   uint8 sprite_list[1 + 3 * 24 + 1];
   bool prompt;              // Mario stands at the exit: the arrow shows
   int prompt_x, prompt_y;
@@ -121,8 +121,7 @@ static void EndRun(void) {
   flag_pause = 0;
   misc_exit_level_action = 0x80;  // as START + SELECT leaves a level
   io_music_ch1 = 0x80;
-  misc_game_mode = 0x0B;  // fade out to the map
-  g.active = false;
+  misc_game_mode = 0x0B;  // fade out to the map (McLevel_Frame ends the run there)
   StopMusic(30);
 }
 
@@ -136,28 +135,25 @@ static void NextArea(void) {
   IncrementSublevelsEnteredAndPrepareToLoadSublevel();
 }
 
-// GameMode11, right after LoadLevel chose the room: which area this load builds, and where Mario starts.
 // MC's lava glow (its gradient fill over the lava in the ground shape: red, the gradient's middle on the surface, so
-// half-clear there and clear 40 stage px up, over the ground too): per tile column, the y of the lava surface under it (-1: none). A column of ground standing in
-// the lava (a pillar) takes its pool's surface.
+// half-clear there and clear 40 stage px up, over the ground too): per tile column, the y of the lava surface there (-1:
+// none). MC's lava is one flat surface in front of the ground: columns of ground standing in it (pillars, floors) have
+// the pool's surface too.
 enum { kGlowHeight = 13, kGlowAlpha = 128 };  // (40 stage px; alpha at the surface)
 static int16 g_lava_top[32 * 16];
 
 static void FindLavaTops(const McLevelArea *a) {
-  int cmin = -1, cmax = -1, surface = -1;
+  int cmin = -1, cmax = -1, surface = kRows * 16;
   for (int c = 0; c < a->width && c < 32 * 16; c++) {
     g_lava_top[c] = -1;
     for (int r = 0; r < kRows; r++)
       if (a->tiles[r * a->width + c] == 0x004) {
-        g_lava_top[c] = (int16)(r * 16);
-        cmin = cmin < 0 ? c : cmin, cmax = c, surface = r * 16;
+        cmin = cmin < 0 ? c : cmin, cmax = c, surface = r * 16 < surface ? r * 16 : surface;
         break;
       }
   }
-  for (int c = cmin; c >= 0 && c <= cmax; c++)  // (pillars in a pool: ground at the surface's row)
-    if (g_lava_top[c] < 0 && SolidTile(a->tiles[(surface >> 4) * a->width + c]) &&
-        ((c > 0 && g_lava_top[c - 1] >= 0) || g_lava_top[c + 1] >= 0 || (c > 1 && g_lava_top[c - 2] >= 0)))
-      g_lava_top[c] = (int16)surface;
+  for (int c = cmin; c >= 0 && c <= cmax; c++)
+    g_lava_top[c] = (int16)surface;
 }
 
 // SMW's camera scroll, before the layers' positions are set: no further than MC's camera goes (its scroll limits).
@@ -173,6 +169,15 @@ void McLevel_ClampCamera(void) {
   mirror_current_layer1_xpos = (uint16)x;
 }
 
+// Save states: the run through the level.
+void McLevel_SaveLoad(SaveLoadInfo *sli) { sli->func(sli, &g, sizeof(g)); }
+void McLevel_OnStateLoaded(void) {
+  StopMusic(0);  // (McLevel_Frame starts Bowser's again)
+  if (g.active)
+    FindLavaTops(Area());
+}
+
+// GameMode11, right after LoadLevel chose the room: which area this load builds, and where Mario starts.
 void McLevel_AfterLoadLevel(void) {
   if (!McLevel_Active())
     return;
@@ -293,7 +298,9 @@ const uint8 *McLevel_SpriteList(const uint8 *base) {
 // Every frame
 // ---------------------------------------------------------------------------------------------
 static bool Pressed(void) {  // the MC level's "space": jump (B / A), punch (Y) or up
-  return (io_controller_press1 & 0xC8) || (io_controller_press2 & 0x80);
+  // (the unmerged byte: McSmw_FilterInputs has taken MC Mario's punch out of io_controller_press1)
+  uint8 pad = (io_controllers_plugged_in & 0x80) ? player_current_character : io_controllers_plugged_in;
+  return ((io_controller_press1 | *(&io_controller_press1_copyp1 + pad)) & 0xC8) || (io_controller_press2 & 0x80);
 }
 
 static bool OnGround(void) { return !player_in_air_flag || misc_player_on_solid_sprite; }
@@ -332,8 +339,8 @@ static void LiftTiles(int y, uint16 tile) {
 
 // The lift (area 4). States: 0 waiting in the floor, 1 rising (MC: 315 ticks), 2 at the top with the cages closed,
 // 3 the cages open (the fight), 4 won (the next area a moment later), 5 going back down: Mario fell off it on the way
-// up, or is down on the floor while it waits at the top (MC drops the floor there: a fall is the end; here the lift
-// comes back for him).
+// up, or is down on the floor while it waits at the top (in MC the hero can't leave the lift: starting it moves the
+// scroll limits to its span; here he can, so the lift comes back for him).
 static void LiftFrame(void) {
   const McLevelArea *a = Area();
   bool below = OnGround() && !player_current_state && FeetY() > g.lift_y + 24;
@@ -366,7 +373,8 @@ static void LiftFrame(void) {
     // MC Koopa falls through everything)
     int up = 0;
     for (int k = 0; k < 12; k++)
-      if (spr_current_status[k] >= 8 && spr_spriteid[k] == 0x04 && !McKoopa_IsDead(k) &&
+      // (07: what SMW loads for a green Koopa, 04, once the Special World is beaten)
+      if (spr_current_status[k] >= 8 && (spr_spriteid[k] == 0x04 || spr_spriteid[k] == 0x07) && !McKoopa_IsDead(k) &&
           (int16)GetSprYPos(k) < a->lift_top + 8 && (int16)GetSprXPos(k) >= a->lift_x0 - 48 &&
           (int16)GetSprXPos(k) < a->lift_x1 + 48)
         up++;
@@ -428,10 +436,17 @@ void McLevel_Frame(void) {
       return;
     }
     uint8 pl = player_current_character;
+    g.yoshi = m == 0x0E ? players_has_yoshi[pl] : player_riding_yoshi_flag ? yoshi_current_yoshi_color : 0;
     LaunchArea();  // (from the map it takes the map's lives, coins, power-up and item box: those are the run's)
     g.lives = player_current_life_count, g.coins = player_current_coin_count;
     g.item = player_current_item_box, g.power = player_current_power_up;
-    (void)pl;
+    return;
+  }
+  if (m == 0x0B) {  // fading out to the map (EndRun, or START + SELECT): the player as at the run's start, and the area's
+    player_current_life_count = g.lives, player_current_coin_count = g.coins;  // picture stays until the screen is black
+    player_current_item_box = g.item, player_current_power_up = g.power;
+    yoshi_carry_over_levels_flag = yoshi_current_yoshi_color = g.yoshi;  // (he waited outside)
+    StopMusic(30);
     return;
   }
   if (m <= 0x0E || m >= 0x15) {  // left some other way (the map, the title...): the run is over
@@ -441,12 +456,18 @@ void McLevel_Frame(void) {
   }
   if (m != 0x14 || flag_pause)
     return;
+  g.anim++;
   const McLevelArea *a = Area();
-  if (!player_current_state && InLava())  // MC's lava: a death, as SMW's lava and MC's deadZone are
+  if (!player_current_state && InLava())  // a death, as SMW's lava is (MC's deadZone only respawns the hero)
     DamagePlayer_Kill();
   // A death: just before SMW takes the life, the same area again (or, with no lives left, back to the map).
   if (player_current_state == 9 && player_anim_timer <= 2) {
     player_current_state = 0;
+    if (g.won) {  // died after the win: Bowser is beaten all the same (as in the boss rush)
+      Menu_Notice("MARIO COMBAT CLEAR!");
+      EndRun();
+      return;
+    }
     if (!player_current_life_count) {
       Menu_Notice("MARIO COMBAT: NO LIVES LEFT");
       EndRun();
@@ -475,7 +496,6 @@ void McLevel_Frame(void) {
         Menu_Notice("BOWSER DOWN!");
       }
   }
-  g.anim++;
   if (g.area == kMcLevelAreaCount - 1 && !g.won && !g_music) {
     McAudio_StartMusic(&kMcBowserMusic);
     g_music = true;
@@ -523,6 +543,8 @@ static const uint32 kFrameRight[8] = { 0x202020, 0x404838, 0x404838, 0x606858, 0
 
 static bool IsStone(int tx, int ty) {  // (off the level: stone, no frame at its edges)
   int t = McLevel_GetMap16(tx, ty);
+  if (t == 0x025 && ty > 0 && tx < Area()->width && Area()->tiles[ty * Area()->width + tx] == 0x004)
+    t = McLevel_GetMap16(tx, ty - 1);  // MC's stone runs down behind its lava: no frame there
   return t < 0 || (t >= 0x15D && t <= 0x165);
 }
 
@@ -559,24 +581,46 @@ static uint32 BrownPixel(int px, int py, bool open_right, bool open_below) {
 
 static bool IsBrown(int tx, int ty) { return McLevel_GetMap16(tx, ty) == 0x132; }
 
+// MC's lava at a level position inside the picture (0: none, or between its flames).
+static uint32 LavaPixel(int lx, int ly) {
+  int lt = g_lava_top[lx >> 4];
+  if (lt < 0 || ly < lt)
+    return 0;
+  int f = (int)(g.anim * 50 / 60 / 5 % 6);  // (6 shapes, 5 frames each at MC's 50 a second)
+  return kMcLevelLava[f * 256 + (ly - lt < 15 ? ly - lt : 15) * 16 + (lx & 15)];  // (the last row: its colour)
+}
+
 // The ground's pixel at a level position (0: none: the picture shows there).
 static uint32 Ground(const McLevelPicture *p, int lx, int ly) {
   const McLevelArea *a = Area();
   if (lx >= 0 && lx < p->w && ly >= 0 && ly < p->h) {
     int t = McLevel_GetMap16(lx >> 4, ly >> 4);
+    uint32 c = LavaPixel(lx, ly);  // MC's lava, in front of the ground (the level's tile there is air, or the ground)
+    if (c >> 24)
+      return c;
     if (t >= 0x15D && t <= 0x165)
       return StonePixel(p, lx, ly);
     if (t == 0x132)
       return BrownPixel(lx & 15, ly & 15, !IsBrown((lx >> 4) + 1, ly >> 4), !IsBrown(lx >> 4, (ly >> 4) + 1));
-    if (a->tiles[(ly >> 4) * a->width + (lx >> 4)] == 0x004) {  // MC's lava surface (the level's tile there is air)
-      int f = (int)(g.anim * 50 / 60 / 5 % 6);  // (6 shapes, 5 frames each at MC's 50 a second)
-      return kMcLevelLava[f * 256 + (ly & 15) * 16 + (lx & 15)];
-    }
   }
   if (a->exit == kMcExit_Lift && (g.lift == 1 || g.lift == 5) && lx >= a->lift_x0 && lx < a->lift_x1 &&
       ly >= g.lift_y && ly < g.lift_y + 16)
     return BrownPixel((lx - a->lift_x0) & 15, ly - g.lift_y, lx >= a->lift_x1 - 16, true);
   return 0;
+}
+
+// Area 5's sky for one screen line: its clouds drift to the left at MC's speed (with the lava's clock: not while paused).
+static void CloudLine(const McLevelClouds *c, int cx, int ly, int h, uint32 *out) {
+  ly = ly < 0 ? 0 : ly >= h ? h - 1 : ly;
+  int x = cx + (int)(g.anim * 50 / 60 % c->frames * c->step_all / c->frames);
+  x = (x % c->w + c->w) % c->w;
+  static uint32 row[512];
+  int n = 0;
+  for (const uint8 *r = c->rle + c->rows[ly], *end = c->rle + c->rows[ly + 1]; r < end; r += 2)
+    for (int i = 0; i < r[0] && n < 512; i++)
+      row[n++] = c->pal[r[1]];
+  for (int i = 0; i < 256; i++, x = x + 1 == c->w ? 0 : x + 1)
+    out[i] = row[x];
 }
 
 // Behind the picture: the sky (areas 1, 5) or MC's castle wall, locked to the screen (MC's BG clip; area 4's scrolls
@@ -610,6 +654,9 @@ void McLevel_ArtLine(int line, uint32 *dst, const uint16 *zbuf, uint16 hscroll, 
       x = x1;
     }
   }
+  static uint32 clouds[256];
+  if (p->clouds)
+    CloudLine(p->clouds, cx, ly, p->h, clouds);
   for (int x = 0; x < 256; x++) {
     if (zbuf[x] != 0x0500)  // only the backdrop: sprites, MC Mario and the status bar stay
       continue;
@@ -618,11 +665,11 @@ void McLevel_ArtLine(int line, uint32 *dst, const uint16 *zbuf, uint16 hscroll, 
     if (!(c >> 24)) {
       c = row[sx];
       if (c >> 24 < 255)
-        c = Mix(c, Behind(p, ly, sx, line), c >> 24);
+        c = Mix(c, p->clouds ? clouds[sx] : Behind(p, ly, sx, line), c >> 24);
     }
     int lx = cx + sx, lt = lx >= 0 && lx < p->w ? g_lava_top[lx >> 4] : -1;
-    if (lt >= 0 && ly < lt && ly >= lt - kGlowHeight)  // MC's lava glow, over everything but the sprites
-      c = Mix(0xff0000, c, kGlowAlpha * (kGlowHeight - (lt - ly)) / kGlowHeight);
+    if (lt >= 0 && ly >= lt - kGlowHeight && !(LavaPixel(lx, ly) >> 24))  // MC's lava glow, over everything but the sprites
+      c = Mix(0xff0000, c, kGlowAlpha * (kGlowHeight - (ly < lt ? lt - ly : 0)) / kGlowHeight);
     dst[x] = Mix(c, 0, brightness * 255 / 15);  // (the screen's brightness: the fades)
   }
 }

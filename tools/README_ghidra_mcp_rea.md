@@ -10,7 +10,7 @@ Start each session with `. .\tools\env.ps1`, which puts python, node/rea and the
 |---|---|
 | Ghidra 12.1.4 | `tools\ghidra\ghidra_12.1.4_PUBLIC`. It runs on the system JDK 26 (`C:\Program Files\Java\jdk-26.0.2.1`); Ghidra and rea both accept it, so no JDK 21 was downloaded. |
 | GhidraMCP 6.0.0 extension | Unzipped into `tools\ghidra\ghidra_12.1.4_PUBLIC\Ghidra\Extensions\GhidraMCP\` (the install-dir Extensions folder, not the user-profile one). The jar is `...\GhidraMCP\lib\GhidraMCP-6.0.0.jar`. Its `extension.properties` says `version=12.1.2`. The GUI may warn about that; the headless server below does not care. |
-| GhidraMCP bridge 6.0.0 | `uv tool install tools\downloads\ghidra_mcp_bridge-6.0.0-py3-none-any.whl`. The venv is at `tools\uv-tools\tools\ghidra-mcp-bridge` and the exe at `tools\uv-tools\bin\bridge-mcp-ghidra.exe`. It uses the project Python 3.14.8. |
+| GhidraMCP bridge 6.0.0 | `uv tool install` of the release's `ghidra_mcp_bridge-6.0.0-py3-none-any.whl` (the download is not kept). The venv is at `tools\uv-tools\tools\ghidra-mcp-bridge` and the exe at `tools\uv-tools\bin\bridge-mcp-ghidra.exe`. It uses the project Python 3.14.8. Both hold absolute paths: after moving the project folder, set `home` in the venv's `pyvenv.cfg` to the new `tools\Python3.14.8` and start the bridge with the venv's `Scripts\python.exe -m bridge_mcp_ghidra` instead of the exe. |
 | rea 6.7.0 (`rea-agents`) | `npm install --global rea-agents` with prefix `tools\node\global`. The CLI is `tools\node\global\rea.cmd`/`rea.ps1`. `rea setup` was **not** run, so there is no MCP or skill registration in any Claude config. |
 | Helper scripts | `tools\scripts\start_ghidra_mcp_headless.ps1`, `stop_ghidra_mcp_headless.ps1`, `gmcp.py` (HTTP client), `bridge_smoke_test.py`, `as2_to_js_mirror.py`, `rea_summarize_js.py` |
 | Ghidra project (analysed) | `work\ghidra\project\MarioCombat.gpr` holds the program `/MarioCombat.exe`, already auto-analysed (56,509 functions). Re-analysis took about 380 s. |
@@ -110,6 +110,7 @@ Writing it into the user-level `~/.claude.json` would be an outside-folder chang
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-26.0.2.1'
 $env:REA_ANALYSIS_PROVIDER = 'ghidra'
 $env:REA_GHIDRA_STARTUP_TIMEOUT_MS = '1800000'
+New-Item -ItemType Directory -Force work\rea\tmp | Out-Null   # (work\rea is not kept; every command below writes there)
 $env:TEMP = "$PWD\work\rea\tmp"; $env:TMP = $env:TEMP   # keep rea's private runtime/ephemeral Ghidra projects in the project
 rea doctor --format json                                  # ghidra checks should all be "healthy" (hopper/ida/jadx missing is fine)
 ```

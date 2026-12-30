@@ -1840,6 +1840,12 @@ void GameMode08_FileSelect() {  // 009cd1
       uint16 v4 = v6;
       for (uint16 i = 0; i < 0x8D; ++i)
         ow_save_buffer[i] = g_sram[v4++];
+      // Mario Combat port: v1.0's ALL SWITCH BLOCKS cheat was saved as if the palaces were done, which took their switch
+      // away: only a beaten palace counts (green, yellow, blue, red).
+      static const uint8 kPalaces[4] = { 0x08, 0x14, 0x45, 0x3F };
+      for (int i = 0; i < 4; i++)
+        if (!(ow_save_buffer[kPalaces[i]] & 0x80))
+          ow_save_buffer[0x85 + i] = 0;
 
       RtlWriteSram();
     }
@@ -2283,12 +2289,14 @@ void GameMode14_InLevel() {  // 00a1da
       io_sound_ch1 = v1;
     }
     if (flag_pause) {
-      if ((io_controller_hold1 & 0x20) != 0 && (ow_level_tile_settings[ow_level_number_lo] & 0x80) && (int8)misc_exit_level_action <= 0) {
+      // (Mario Combat port: a practice run - level select, boss rush, the MC level - can always be left)
+      if ((io_controller_hold1 & 0x20) != 0 && ((ow_level_tile_settings[ow_level_number_lo] & 0x80) || LevelSelect_SessionActive()) && (int8)misc_exit_level_action <= 0) {
         misc_exit_level_action = 0x80;
         ++counter_enemy_rollcall_screen;
         misc_game_mode = 11;
       }
     } else {
+      McSmw_OnLevelRuns();  // Mario Combat port: SMW Mario's overlay (the MC enemies) starts anew
       if ((misc_nmito_use_flag & 0x80) == 0) {
         ResetSpritesFunc(0);
         HandleStandardLevelCameraScroll();

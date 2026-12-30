@@ -69,7 +69,7 @@ enum {
   kCheat_AlwaysYoshi,    // every level and room starts riding Yoshi (where SMW allows Yoshi)
   kCheat_SlowMotion,     // levels run at half speed
   kCheat_McKoopas,       // SMW's Koopa Troopas become Mario Combat's Koopas (art, AI, attacks, hit reactions)
-  kCheat_Mirror,         // the whole game is mirrored left <-> right, controls included
+  kCheat_Mirror,         // levels are mirrored left <-> right, controls included (not the map, the menus or the status bar)
   kCheat_OneHit,         // any hit is fatal (a challenge mode)
   kCheat_EnemyCoins,     // every defeated enemy drops a coin
   kCheat_KingKoopas,     // SMW's Koopa Troopas become Mario Combat's final boss, Bowser (never with kCheat_McKoopas)

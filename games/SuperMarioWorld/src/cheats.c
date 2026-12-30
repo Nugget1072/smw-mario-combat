@@ -4,6 +4,7 @@
 #include <string.h>
 #include "cheats.h"
 #include "mc/mc_level.h"
+#include "levelselect.h"
 #include "config.h"
 #include "funcs.h"
 #include "variables.h"
@@ -16,6 +17,7 @@ extern uint8 *g_sram;
 extern int g_sram_size;
 
 bool Cheats_NoDamage(void) { return g_config.cheat[kCheat_NoDamage]; }
+bool Cheats_SwitchBlocks(void) { return g_config.cheat[kCheat_Switches]; }
 bool Cheats_InfiniteLife(void) { return g_config.cheat[kCheat_InfiniteLife]; }
 bool Cheats_MoonJump(void) { return g_config.cheat[kCheat_MoonJump]; }
 bool Cheats_PSpeed(void) { return g_config.cheat[kCheat_PSpeed]; }
@@ -703,11 +705,19 @@ void Cheats_OnSublevelLoad(void) {
   g_safe_ok = false;     // pit rescue: no safe ground known in the new room yet
   g_ice_forced = false;  // the room just set its own ice flag
   if (!g_config.cheat[kCheat_AlwaysYoshi] || misc_game_mode < 0x11 || flag_prevent_yoshi_carry_over ||
-      yoshi_carry_over_levels_flag)
-    return;
+      yoshi_carry_over_levels_flag || LevelSelect_BossRushActive() || McLevel_Active())
+    return;  // (Yoshi waits outside the boss rush, where he falls through Reznor's bridge, and Mario Combat's level)
   yoshi_carry_over_levels_flag = 1;
   if (!yoshi_current_yoshi_color)
     yoshi_current_yoshi_color = 10;  // green
+}
+
+// A save state was loaded: what these cheats remember belongs to another moment (pit rescue's last safe ground...).
+void Cheats_OnStateLoaded(void) {
+  ResetRespawns();
+  Cheats_ClearPending();
+  g_safe_ok = false;
+  g_ice_forced = false;
 }
 
 void Cheats_Frame(void) {
@@ -749,8 +759,6 @@ void Cheats_Frame(void) {
     timer_star_power = 0xFF;  // kept above 0x1E, where SMW would restart the level music
   if (c[kCheat_PSpeed])
     player_pmeter = 0x70;
-  if (c[kCheat_Switches])
-    memset(flag_activated_switches, 1, 4);
   if (g_config.cheat_powerup && player_current_state == 0 && !timer_player_palette_cycle)
     player_current_power_up = g_config.cheat_powerup;
   // Moon jump for SMW Mario (Mario Combat Mario's is in mc_smw.c): jump held in the air keeps rising.

@@ -5,6 +5,14 @@
 #include "../types.h"
 #include "mc_data.h"
 
+typedef struct McLevelClouds {  // a sky whose clouds drift to the left (area 5: MC's clip 500), one repeat wide
+  uint16 w, frames;       // px; MC frames (50 a second) until the clip starts over
+  float step_all;         // px it has moved by then
+  const uint32 *pal;      // as in McLevelPicture, all opaque
+  const uint32 *rows;
+  const uint8 *rle;
+} McLevelClouds;
+
 typedef struct McLevelPicture {
   uint16 w, h;            // level px (the area's width, 27 rows)
   const uint32 *pal;      // 256 ARGB colours (0: transparent)
@@ -13,6 +21,7 @@ typedef struct McLevelPicture {
   const uint32 *stone;    // 16 x 16 ARGB of the area's stone, level-aligned: stone[(ly & 15) * 16 + (lx & 15)]
   const uint32 *sky;      // RGB per row where nothing is drawn (areas 1 and 5); NULL: MC's castle wall behind (its BG
                           // clip, locked to the screen)
+  const McLevelClouds *clouds;  // NULL, or what shows instead of `sky`
 } McLevelPicture;
 
 extern const McLevelPicture kMcLevelPictures[5];

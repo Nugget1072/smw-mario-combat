@@ -4,6 +4,13 @@
 #include "util.h"
 #include "config.h"
 #include "snes/snes.h"
+#include "levelselect.h"
+#include "cheats.h"
+#include "mc/mc_level.h"
+#include "mc/mc_smw.h"
+#include "mc/mc_koopa.h"
+#include "mc/mc_bowser.h"
+#include "mc/mc_hits.h"
 
 struct StateRecorder;
 
@@ -455,6 +462,52 @@ bool RtlRunFrame(uint32 inputs) {
   return is_replay;
 }
 
+// Mario Combat port: what the port keeps outside SMW's RAM (the practice run, the boss rush, the Mario Combat level,
+// Mario Combat Mario's life, the MC enemies) follows the snapshot in a save state's file. A state without it (made by an
+// older version) or of another size (another version) belongs to no practice run, boss rush or Mario Combat level.
+enum { kPortStateMagic = 0x3153434D };  // "MCS1"; change it when the data changes but not its size
+
+static void PortState_SaveLoadRuns(SaveLoadInfo *sli) {
+  LevelSelect_SaveLoad(sli);
+  McLevel_SaveLoad(sli);
+  McKoopa_SaveLoad(sli);
+  McBowser_SaveLoad(sli);
+  McHits_SaveLoad(sli);
+}
+
+static void PortState_Save(FILE *f) {
+  SaveFuncState st = { {&saveFunc} };
+  PortState_SaveLoadRuns(&st.base);
+  McSmw_SaveLoad(&st.base);
+  uint32 hdr[2] = { kPortStateMagic, (uint32)st.array.size };
+  fwrite(hdr, 1, sizeof(hdr), f);
+  fwrite(st.array.data, 1, st.array.size, f);
+  ByteArray_Destroy(&st.array);
+}
+
+static void zeroFunc(SaveLoadInfo *sli, void *data, size_t data_size) { memset(data, 0, data_size); }
+
+static void PortState_Load(FILE *f, bool replay) {
+  SaveFuncState now = { {&saveFunc} };  // (for its size)
+  PortState_SaveLoadRuns(&now.base);
+  McSmw_SaveLoad(&now.base);
+  uint32 hdr[2];
+  if (!replay && fread(hdr, 1, sizeof(hdr), f) == sizeof(hdr) && hdr[0] == kPortStateMagic &&
+      hdr[1] == now.array.size && fread(now.array.data, 1, now.array.size, f) == now.array.size) {
+    LoadFuncState st = { {&loadFunc}, now.array.data, now.array.data, now.array.data + now.array.size };
+    PortState_SaveLoadRuns(&st.base);
+    McSmw_SaveLoad(&st.base);
+  } else if (!replay || state_recorder.base_snapshot.size <= 8192) {  // (a replay from the clear key log's snapshot stays in this run)
+    SaveLoadInfo zero = { &zeroFunc };
+    PortState_SaveLoadRuns(&zero);
+    McSmw_OnLevelSelect();  // Mario Combat Mario's life isn't known either: a full life bar
+  }
+  ByteArray_Destroy(&now.array);
+  McLevel_OnStateLoaded();
+  McSmw_OnStateLoaded();
+  Cheats_OnStateLoaded();
+}
+
 void RtlSaveSnapshot(const char *filename, bool saving_with_bug) {
   FILE *f = fopen(filename, "wb");
   RtlApuLock();
@@ -466,6 +519,7 @@ void RtlSaveSnapshot(const char *filename, bool saving_with_bug) {
   RtlSaveMusicStateToRam_Locked();
   StateRecorder_Save(&state_recorder, f, saving_with_bug);
   RtlApuUnlock();
+  PortState_Save(f);
   fclose(f);
 }
 
@@ -476,6 +530,7 @@ static void RtlLoadFromFile(FILE *f, bool replay) {
   ppu_copy(g_my_ppu, g_snes->ppu);
 
   RtlApuUnlock();
+  PortState_Load(f, replay);
 }
 
 static const char *const kBugSaves[] = {

@@ -4,6 +4,7 @@
 #pragma once
 #include <stdbool.h>
 #include "../types.h"
+#include "../snes/saveload.h"
 
 enum {
   kMcHitsNo,        // not handled (not an ordinary enemy, or one a punch can't defeat): the normal punch
@@ -12,6 +13,7 @@ enum {
 };
 
 void McHits_FrameBegin(void);            // 50 Hz tick clock (Mario Combat's frame rate)
+void McHits_SaveLoad(SaveLoadInfo *sli);  // save states (common_rtl.c)
 void McHits_OnSpriteInit(uint8 k);       // a new sprite in slot k
 // A punch / kick of hit level `level` on sprite k. kind: Cheats_EnemyKind (1 walks, 2 flies / swims, 3 in terrain).
 int McHits_Punch(uint8 k, int level, int kind);

@@ -1,0 +1,54 @@
+# START + SELECT leaves the Mario Combat level and the boss rush on any save (round 21), and the map gives back what Mario
+# had: lives ($0DBE), coins ($0DBF), power-up ($19), Yoshi (his colour, $0DBA). The scenery fades out with the screen.
+loadstate 9
+wait 5
+yoshi
+wait 30
+power 3
+poke 0DBF 07
+wait 5
+mclevel 1
+wait 150
+peek 0DBE 2
+kill
+wait 400
+peek 0DBE 2
+shot y0
+hold START
+wait 3
+hold
+wait 20
+hold SELECT
+wait 3
+hold
+shot fade0
+wait 7
+shot fade1
+wait 7
+shot fade2
+wait 7
+shot fade3
+waitmode 0E 300
+wait 60
+peek 0DBA 1
+peek 0DBE 2
+peek 0019 1
+shot ymap
+loadstate 9
+wait 5
+yoshi
+wait 30
+bossrush
+wait 200
+hold START
+wait 3
+hold
+wait 20
+hold SELECT
+wait 3
+hold
+waitmode 0E 300
+wait 60
+peek 0DBA 1
+shot rmap
+quit

@@ -10,7 +10,7 @@ Read `PROJECT_BRIEF.md` (goal and rules), `HANDOFF.md` (state and next step) and
 
 ## Tools
 - Put every tool on PATH first: `. .\tools\env.ps1`. This gives python, git, gcc (w64devkit), node, uv, ffdec and the Ghidra env.
-- SMW source: `games\SuperMarioWorld` (snesrev/smw clone).
+- SMW source: `games\SuperMarioWorld` (snesrev/smw at commit eae20c6 plus this project's changes, part of this repository; upstream's own git history is in `work\smw_upstream_git`).
 - Build (from `games\SuperMarioWorld`):
   ```
   make -j16 "CFLAGS=..." "SDLFLAGS=..." smw

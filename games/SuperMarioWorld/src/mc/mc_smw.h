@@ -3,6 +3,7 @@
 #pragma once
 #include <stdbool.h>
 #include "../types.h"
+#include "../snes/saveload.h"
 
 bool McSmw_Enabled(void);          // Mario Combat Mario is the active character right now
 // Switch between Mario Combat Mario and SMW Mario (applied at the next safe point in a level).
@@ -15,6 +16,8 @@ bool McSmw_PlayerPhysics(void);
 void McSmw_Draw(int obj_priority, bool visible);
 // Called at the start of every frame (main loop).
 void McSmw_FrameBegin(void);
+// GameMode14, when the level runs this frame (no pause, no message box).
+void McSmw_OnLevelRuns(void);
 // Called once per level frame right after the player state routine: keeps the MC clock running in states that
 // do not use MC physics (SMW moves the player, MC animates).
 void McSmw_AfterPlayerState(void);
@@ -68,7 +71,8 @@ void McSmw_CapeOffset(int *dx, int *dy);
 // Life-bar mode: replaces DamagePlayer_Hurt (returns true when handled).
 bool McSmw_HandleHurt(void);
 void McSmw_OnPlayerDeath(void);
-// Masks Y out of SMW's merged run/grab bit so Y is only Mario Combat's punch (X still grabs and runs).
+// Masks a new Y press out of SMW's merged run/grab bit: it is Mario Combat's punch, so only an X press fires or spins
+// the cape. Held Y still runs, grabs and carries, as X does.
 void McSmw_FilterInputs(void);
 // Debug/pilot info
 void McSmw_DebugState(char *buf, int size);
@@ -77,6 +81,8 @@ void McSmw_DebugSetPos(int x, int y);
 void McSmw_DebugTileAt(int x, int y);
 void McSmw_DebugAttackFrames(void);
 void McSmw_OnTeleported(void);
+void McSmw_SaveLoad(SaveLoadInfo *sli);  // save states (common_rtl.c)
+void McSmw_OnStateLoaded(void);
 // The level select starts a level: the hero starts fresh there (full Mario Combat life), as from the map.
 void McSmw_OnLevelSelect(void);
 int McSmw_DebugHeroFrame(void);  // MC hero timeline frame (1 idle, 9 jump, 18 attack, 19 hurt...)

@@ -14,6 +14,8 @@
 
 # Windows
 
+**In this project only the Makefile route works** (MSYS2 below, or see the `README.md` at the repository's root). `run_with_tcc.bat` and `smw.sln` are upstream's and do not list this project's files.
+
 ## Building with Tiny C Compiler
 
  Dependencies and requirements:
