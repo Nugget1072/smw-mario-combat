@@ -423,8 +423,9 @@
     enemies) follows the snapshot in the file (`PortState_Save` / `_Load`). States without it load as an ordinary level with a
     full life bar. A new static that matters across a load belongs into the `*_SaveLoad` functions; change `kPortStateMagic`
     when the data changes but not its size.
-  - **Practice runs**: START + SELECT leaves the MC level, the boss rush and any practice level on every save; lives, coins,
-    item, power-up and Yoshi are the ones from before the run however it ends; the MC level's picture fades with the screen.
+  - **Practice runs**: START + SELECT leaves the MC level, the boss rush and any practice level on every save; after the MC
+    level and the boss rush, lives, coins, item, power-up and Yoshi are the ones from before the run however it ends (an
+    ordinary practice level keeps what was won or lost, as before); the MC level's picture fades with the screen.
   - **Cheats**: ALL SWITCH BLOCKS no longer writes the palace flags (they are part of the save, and a set flag takes the switch
     away); `GameMode08_FileSelect` clears flags that no beaten palace backs. ALWAYS YOSHI leaves the boss rush and the MC level
     alone.
@@ -472,7 +473,7 @@ the TAS sessions' per-step screenshots, raw recording dumps and superseded recor
 | Pilot commands | `hold/wait/shot/log/loadstate/quit`. Debug: `glide x y`, `setpos`, `warp <lvl>` (3 digits = with bank, e.g. `00A`, `1F6`), `yoshi`, `power n`, `poke addr val`, `kill`, `toggle`, `menu`/`menukey`/`menupad`, `waitnear dx [id]`, `hitboxes 1`, `sprites`, `exits`, `findtiles lo hi` (prints each vertical run's height), `shotre <name>` (the frame drawn again without running the game), `scroll`, `triplelog`, `tileat x y`, `audio <name>` / `audio off` (WAVs of the SNES mix and of MC's sounds), `cheat <n> <0/1>` / `cheat powerup <0-3>` / `cheat knockback <1-20>`, `hurt [heavy] [dir]` (an enemy hit on Mario), `setting <name> <v>`, `focus 0/1`, `glideby dx dy`, `levelselect <lvl>`, `whereami`, `progress`, `takeexit`, `levelscan`, `levellist`, `attack <id> <reach> [air] [delay]` (walk to a sprite and punch / air-kick it), `owgoto <tile>`, `palettes`, `follow <min>` (wait for appended lines), `status` (status.json), `ack <n>`, `levelnames`, `peek <addr> [n]`, `findtiles0 lo hi` (page-0 tiles), `ontop <slot> [dx] [dy]`, `bosspunches` (list in `src/pilot.c`) |
 | Agent play-testing | `python -I tools\scripts\play.py setup` (copies the build to `work\play\game_<time>`), then `start/do/checkpoint/rewind/stop` as in `tools\play_guide.md`. `python -I tools\scripts\replay_session.py <session> <checkpoint> --then "<moves>" --every 6` replays a session on the main build (a rebuilt game may diverge from the agent's). (The round-8 sessions and game copies were removed in the round-16 cleanup; their reports and `all_issues*.txt` remain.) |
 | Cheat sweep | `python -I tools\scripts\cheat_sweep.py <root>` (911 runs for 41 cheats and the knockback scale, 4 in parallel, summary in `work\pilot\cheat_sweep\summary.csv`) |
-| Regression pilots | `powershell -File tools\scripts\regress.ps1` (100 pilots, one summary line each; look at the `_sheet.png`s) |
+| Regression pilots | `powershell -File tools\scripts\regress.ps1` (104 pilots, one summary line each; look at the `_sheet.png`s) |
 | Triple-enemies audit | `python -I tools\scripts\triple_audit.py <root> [000 1FF] [--jobs 6]` (summary in `work\pilot\triple_audit\summary.txt`) |
 | MC enemy data | `python -I tools\scripts\mc_enemy_export.py work\swf\MarioCombat.swf work\ffdec\images games\SuperMarioWorld\src\mc work\koopa_export --prefix Koopa --roots 163` and `... work\bowser_export --prefix Bowser --roots "532,555,558@0.3614654541"` (then `mc_sound_export.py` with `export_report.json,koopa_report.json,bowser_report.json`) |
 | Sprite interaction sweep | `python -I tools\scripts\sprite_sweep.py <root> 00 31` (likewise 32 63, 64 95, 96 C8 in parallel), then `python -I tools\scripts\sweep_report.py (Get-ChildItem work\pilot\sprite_sweep\results_*.json).FullName` (PowerShell passes wildcards on unexpanded). Add `reanalyse` to re-read existing CSVs |
